@@ -81,7 +81,7 @@ export default function Pos() {
   const viaEdc = method !== "cash" && edcMode;
   // One device per store sells (kasir utama): receipts and shifts never clash. Any other device says why it cannot.
   const notTill = !user.primary && !user.demo;
-  const pairedAs = user.mode === "office" ? "back office (laptop)" : user.mode === "station" ? "stasiun dapur/bar" : "belum dipasangkan";
+  const pairedAs = user.mode === "office" ? "back office (laptop)" : user.mode === "station" ? "stasiun dapur/bar" : "";
   // Figma C2c/C2d: who the compliment is for, as pills. Staff meals list the team; the owner's family lists the
   // owners, the family names set under Lainnya → Restoran, and a family guest. "Lainnya" (or an empty team) types the name.
   const people = team();
@@ -497,7 +497,7 @@ export default function Pos() {
         {notTill && (
           <p className="callout till-only" role="status">
             <Info size={17} />
-            <span>Perangkat ini dipasangkan sebagai <strong>{pairedAs}</strong>, jadi menu hanya bisa dilihat. Penjualan berjalan di satu perangkat kasir utama per toko. Untuk berjualan di sini, pemilik membuka <Link to="/settings" className="text-button">Lainnya → Printer &amp; perangkat</Link> lalu memilih "Jadikan perangkat ini kasir utama".</span>
+            <span>Perangkat ini {pairedAs ? <>dipasangkan sebagai <strong>{pairedAs}</strong></> : <strong>belum dipasangkan</strong>}, jadi menu hanya bisa dilihat. Penjualan berjalan di satu perangkat kasir utama per toko. Untuk berjualan di sini, pemilik membuka <Link to="/settings" className="text-button">Lainnya → Printer &amp; perangkat</Link> lalu memilih "Jadikan perangkat ini kasir utama".</span>
           </p>
         )}
         <div className="search-box">
