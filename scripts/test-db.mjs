@@ -1366,7 +1366,9 @@ await test("A Telegram request shows the manager the order or count it is bound 
   try {
     const facts = await one("select public.telegram_request($1)", [refund]);
     assert.deepEqual([facts.what, facts.order, facts.count], ["Refund es teh Rp8.000", { receipt: order.receiptId, label: "Meja 03", status: "paid", total: 30000, items: "1× Nasi uji" }, null]);
-    assert.deepEqual((await one("select public.telegram_request($1)", [recount])).count, { area: c.area, lines: c.n });
+    const { items, ...count } = (await one("select public.telegram_request($1)", [recount])).count;
+    assert.deepEqual(count, { area: c.area, lines: c.n });
+    assert.match(items, /^(Beras|Telur): [\d,]+ (g|pcs)$/m);
   } finally {
     for (const id of [refund, recount]) await one("select public.decide_approval($1,111,false)", [id]);
   }
@@ -1385,6 +1387,57 @@ await test("Telegram requests can be rejected, expire after five minutes, and st
   await assert.rejects(ask("void", null, null, "  "), /1-300 characters/);
   for (let i = 0; i < 3; i++) await ask("void", randomUUID(), null, `Batalkan ${i}`);
   await assert.rejects(ask("void", randomUUID(), null, "Batalkan 4"), /Too many open/);
+});
+await test("A count a cashier sends for review goes to Telegram by itself with what was counted; Setujui books it on the server", async () => {
+  await login(cashier);
+  const id = randomUUID(), requests = async (count) => (await read("select id,requested_by,status from public.approval_requests where action='count' and order_id=$1 order by created_at", [count])).rows;
+  await send(op("count.submit", { id, area: "Gudang", lines: [{ stockId: "egg", counted: 12000, reason: "" }, { stockId: "rice", counted: 2500500, reason: "" }] }));
+  const [first] = await requests(id);
+  assert.deepEqual([first.requested_by, first.status], [cashier, "pending"]);
+  const shown = await one("select public.telegram_request($1)", [first.id]);
+  assert.deepEqual([shown.count.items, shown.by, shown.chats], ["Beras: 2500,5 g\nTelur: 12 pcs", "Kasir", [222]]);
+  // Sent again unchanged: no second message. Recounted: a new one, and the first can no longer be answered.
+  await send(op("count.submit", { id, area: "Gudang", lines: [{ stockId: "egg", counted: 12000, reason: "" }, { stockId: "rice", counted: 2500500, reason: "" }] }));
+  assert.equal((await requests(id)).length, 1);
+  await send(op("count.submit", { id, area: "Gudang", lines: [{ stockId: "egg", counted: 11000, reason: "" }, { stockId: "rice", counted: 2500500, reason: "" }] }));
+  const [, second] = await requests(id);
+  assert.deepEqual(await one("select public.decide_approval($1,111,true)", [first.id]), { status: "stale" });
+  assert.equal((await requests(id))[0].status, "rejected");
+  assert.deepEqual(await one("select public.decide_approval($1,111,true)", [second.id]), { status: "approved", by: "Owner", recorded: true });
+  assert.deepEqual((await read("select status,approver from public.counts where id=$1", [id])).rows, [{ status: "approved", approver: "Owner" }]);
+  assert.deepEqual([await qty("egg"), await qty("rice")], [11000, 2500500]);
+  // Booked as the person who counted, from the device that sent it, with the manager as approver; the session is untouched.
+  assert.deepEqual((await read("select s.actor,s.device_id from public.sync_operations s join public.counts c on c.operation_id=s.id where c.id=$1", [id])).rows, [{ actor: cashier, device_id: device }]);
+  assert.equal((await db.query("select auth.uid() as u")).rows[0].u, cashier);
+  // A second tap, or a count already approved in the app: nothing is booked twice.
+  assert.deepEqual(await one("select public.decide_approval($1,111,true)", [second.id]), { status: "approved", by: "Owner", already: true });
+  const other = randomUUID();
+  await send(op("count.submit", { id: other, area: "Kulkas", lines: [{ stockId: "egg", counted: 10000, reason: "" }] }));
+  const [pending] = await requests(other);
+  await login(owner);
+  await send(opOn(laptop, "count.record", { id: other, area: "Kulkas", lines: [{ stockId: "egg", counted: 10000, reason: "" }] }));
+  assert.deepEqual(await one("select public.decide_approval($1,111,true)", [pending.id]), { status: "approved", by: "Owner", already: true });
+  assert.equal(await qty("egg"), 10000);
+  // Tolak leaves the count waiting in the app; a manager's own count opens no request.
+  await login(cashier);
+  const refused = randomUUID();
+  await send(op("count.submit", { id: refused, area: "Bar", lines: [{ stockId: "egg", counted: 9000, reason: "" }] }));
+  const [no] = await requests(refused);
+  assert.deepEqual(await one("select public.decide_approval($1,111,false)", [no.id]), { status: "rejected", by: "Owner" });
+  assert.equal((await read("select status from public.counts where id=$1", [refused])).rows[0].status, "submitted");
+  await login(mgr);
+  const own = randomUUID();
+  await send(opOn(laptop, "count.submit", { id: own, area: "Bar", lines: [{ stockId: "egg", counted: 9000, reason: "" }] }));
+  assert.deepEqual(await requests(own), []);
+  // Open 12 hours, not 5 minutes; then expired.
+  await login(cashier);
+  const late = randomUUID();
+  await send(op("count.submit", { id: late, area: "Gudang", lines: [{ stockId: "rice", counted: 1000, reason: "" }] }));
+  const [old] = await requests(late);
+  await read("update public.approval_requests set created_at=now()-interval '11 hours' where id=$1", [old.id]);
+  assert.equal((await status(old.id)).status, "pending");
+  await read("update public.approval_requests set created_at=now()-interval '13 hours' where id=$1", [old.id]);
+  assert.deepEqual(await one("select public.decide_approval($1,111,true)", [old.id]), { status: "expired" });
 });
 await test("The morning report and cash-gap alerts go to linked managers, once", async () => {
   await login(owner);

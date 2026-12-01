@@ -55,6 +55,12 @@ async function ask(req: Request) {
   });
   const { action, orderId, amount, what, lineId } = await req.json();
   const id = await rpc<string>("request_approval", { action, order_id: orderId ?? null, amount: amount ?? null, what, line_id: lineId ?? null }, user);
+  return json({ id, sent: await deliver(id) });
+}
+
+// Message every linked owner and manager about one open request: the till's (above) or a count the database opened by
+// itself when it was sent for review (pg_net, job "count"). Returns how many chats took it.
+async function deliver(id: string) {
   const r = await rpc<{
     action: string;
     amount: number | null;
@@ -63,25 +69,26 @@ async function ask(req: Request) {
     chats: number[];
     order: { receipt: string; label: string; status: string; total: number; items: string | null } | null;
     line: { name: string; qty: number; total: number } | null;
-    count: { area: string; lines: number } | null;
+    count: { area: string; lines: number; items: string | null } | null;
   } | null>("telegram_request", { request: id });
-  if (!r) return json({ id, sent: 0 });
+  if (!r) return 0;
   // What the approval is bound to comes from the server and goes first; the requester's own words are only a note.
   // Telegram refuses a message over 4096 characters, so a long order's items are cut.
-  const o = r.order, items = o?.items && o.items.length > 1500 ? `${o.items.slice(0, 1500)}…` : o?.items;
+  const cut = (s: string | null | undefined, n: number) => (s && s.length > n ? `${s.slice(0, n)}…` : s);
+  const o = r.order, items = cut(o?.items, 1500), counted = cut(r.count?.items, 3000);
   const text = [
     `Persetujuan: ${label[r.action] ?? r.action}`,
     o ? `Pesanan #${o.receipt.slice(-6).toUpperCase()}${o.label ? ` · ${o.label}` : ""} · ${status[o.status] ?? o.status} · ${rp(o.total)}` : "",
     items ? `Isi: ${items}` : "",
     r.line ? `Item dibatalkan: ${r.line.qty}× ${r.line.name} · ${rp(r.line.total)}` : "",
     r.count ? `Hitung stok ${r.count.area}: ${r.count.lines} bahan` : "",
+    counted ? `Hasil hitung:\n${counted}` : "",
     r.amount != null ? `Nominal: ${rp(r.amount)}` : "",
     `Catatan kasir: ${r.what}`,
-    `Diminta oleh ${r.by}. Berlaku 5 menit.`,
+    `Diminta oleh ${r.by}. Berlaku ${r.action === "count" ? "12 jam; Setujui langsung mencatat hitungan ke stok" : "5 menit"}.`,
   ].filter(Boolean).join("\n");
   const buttons = { inline_keyboard: [[{ text: "Setujui", callback_data: `ok:${id}` }, { text: "Tolak", callback_data: `no:${id}` }]] };
-  const sent = (await Promise.all(r.chats.map((c) => send(c, text, { reply_markup: buttons })))).filter(Boolean).length;
-  return json({ id, sent });
+  return (await Promise.all(r.chats.map((c) => send(c, text, { reply_markup: buttons })))).filter(Boolean).length;
 }
 
 type Update = {
@@ -104,7 +111,7 @@ async function update(u: Update) {
   }
   const pick = q?.data?.match(/^(ok|no):([0-9a-f-]{36})$/);
   if (q && pick) {
-    const r = await rpc<{ status?: string; by?: string; already?: boolean; error?: string }>("decide_approval", {
+    const r = await rpc<{ status?: string; by?: string; already?: boolean; recorded?: boolean; error?: string }>("decide_approval", {
       request: pick[2],
       telegram_id: q.from.id,
       accept: pick[1] === "ok",
@@ -114,8 +121,11 @@ async function update(u: Update) {
       : r.error
       ? "Permintaan tidak ditemukan."
       : r.status === "expired"
-      ? "Kedaluwarsa: tidak dijawab dalam 5 menit."
-      : `${r.status === "approved" ? "Disetujui" : "Ditolak"} oleh ${r.by}${r.already ? " (sudah dijawab)" : ""}.`;
+      ? "Kedaluwarsa: tidak dijawab tepat waktu."
+      : r.status === "stale"
+      ? "Hitungan ini sudah dikirim ulang. Jawab pesan yang terbaru."
+      : `${r.status === "approved" ? "Disetujui" : "Ditolak"} oleh ${r.by}${r.already ? " (sudah dijawab)" : ""}.` +
+        (r.recorded === true ? " Stok sudah mengikuti hitungan ini." : r.recorded === false ? " Hitungan belum tercatat otomatis; buka Hitung stok di Takar." : "");
     await tg("answerCallbackQuery", { callback_query_id: q.id, text: result });
     if (q.message && !r.error) {
       await tg("editMessageText", { chat_id: q.message.chat.id, message_id: q.message.message_id, text: `${q.message.text ?? ""}\n\n${result}` });
@@ -149,7 +159,11 @@ const alertText = (restaurant: string, a: Alerts["alerts"][number]) =>
   `Peringatan ${restaurant}: kas ${a.variance < 0 ? "kurang" : "lebih"} ${rp(Math.abs(a.variance))} saat ${a.cashier} menutup sif (batas ${rp(a.limit)})` +
   (a.approvedBy ? `, disetujui ${a.approvedBy}.` : ".");
 
-async function cron(job: string) {
+async function cron({ job, request }: { job?: string; request?: string }) {
+  if (job === "count") {
+    if (typeof request !== "string" || !/^[0-9a-f-]{36}$/.test(request)) return json({ error: "Bad request id" }, 400);
+    return json({ sent: await deliver(request) });
+  }
   if (job === "report") {
     for (const x of await rpc<Report[]>("telegram_report")) for (const c of x.chats) await send(c, reportText(x));
   } else if (job === "alerts") {
@@ -174,7 +188,7 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
   try {
-    if (holds(req, "x-cron-secret", "CRON_SECRET")) return await cron((await req.json()).job);
+    if (holds(req, "x-cron-secret", "CRON_SECRET")) return await cron(await req.json());
     if (req.headers.get("Authorization")?.startsWith("Bearer ")) return await ask(req);
     return json({ error: "Unauthorized" }, 401);
   } catch (e) {

@@ -10,6 +10,7 @@ import { Select } from '../../components/ui/select'
 import { ApprovalDialog,type ApprovalRequest } from '../../app/Approval'
 import type { Approval,Order } from '../../domain/types'
 import { payLabel } from '../orders/Receipt'
+import { shiftEdcs } from '../../lib/edcs'
 import { useShiftOrders } from './range'
 // Close for a store with EDC machines (pilot PRD, Figma C9): the day's takings, every transaction findable, each
 // EDC's settlement slip against what Takar recorded on it, and, when the store takes cash, the drawer counted blind.
@@ -46,8 +47,8 @@ export function CloseShift({heading=false}:{heading?:boolean}){
  const tz=settings?.timezone,hhmm=(iso:string)=>when(iso,tz,{hour:'2-digit',minute:'2-digit'}),hour=(iso:string)=>Number(new Date(iso).toLocaleString('en-GB',{timeZone:tz,hour:'2-digit',hourCycle:'h23'}))
  const inTime=(iso:string)=>!time||(time==='morning'?hour(iso)<12:time==='afternoon'?hour(iso)>=12&&hour(iso)<17:hour(iso)>=17)
  // RPT-4: a machine that took payments this shift is on the screen (and in the close) even when settings no longer list it.
- const machines=[...new Set([...edcs,...paid.flatMap(o=>o.payment?.edc?[o.payment.edc]:[])])]
- const amounts=Object.fromEntries(machines.map(e=>[e,Number(slips[e]||0)])),list=settlements(shift.id,orders,amounts,edcs),cashGap=cash?Math.abs(Number(drawer||0)-expectedCash(shift,orders,moves)):0,gap=settlementGap(list)+cashGap,limit=settings?.varianceLimit??10000
+ const machines=[...new Set([...shiftEdcs(shift.id,edcs),...paid.flatMap(o=>o.payment?.edc?[o.payment.edc]:[])])]
+ const amounts=Object.fromEntries(machines.map(e=>[e,Number(slips[e]||0)])),list=settlements(shift.id,orders,amounts,machines),cashGap=cash?Math.abs(Number(drawer||0)-expectedCash(shift,orders,moves)):0,gap=settlementGap(list)+cashGap,limit=settings?.varianceLimit??10000
  const shown=paid.filter(o=>(kind==='all'||(kind==='compliment'?o.mode==='compliment':o.payment?.method===kind))&&(!edc||o.payment?.edc===edc)&&inTime(o.payment!.at)&&[orderNo(o),o.label,o.name,o.payment?.approvalCode].join(' ').toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>byAmount?b.totals.total-a.totals.total:b.payment!.at.localeCompare(a.payment!.at))
  // D8: same closing rules cash or cashless: a ticket still being made on a paid order also holds the close.
  const kitchenOpen=settings?.stationTablets?paid.filter(o=>o.lines.some(l=>l.prepared&&!l.cancelled&&!l.readyAt)).length:0

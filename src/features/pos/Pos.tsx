@@ -14,6 +14,7 @@ import { menuPicture } from "../../lib/menu-photo";
 import type { Compliment, Draft, Line, MenuItem, MenuType, Modifier, OptionGroup, Order } from "../../domain/types";
 import { uid } from "../../lib/db";
 import { Receipt } from "../orders/Receipt";
+import { shiftEdcs } from "../../lib/edcs";
 import { DiscountDialog, type DiscountPick } from "./DiscountDialog";
 // POS-3: a new order is dine-in with the next pager number of the day; one tap switches to take away.
 const fresh = (label: string): Draft => ({ id: "current", revision: 0, label, mode: "dinein", lines: [], discount: 0, discountReason: "" });
@@ -77,7 +78,8 @@ export default function Pos() {
   const tablets = Boolean(settings?.stationTablets);
   // The store's payment paths: cash (a float and a drawer), EDC machines for card and QRIS, or both.
   // With an EDC the receipt prints by itself (pilot PRD: no print switch).
-  const { cash, edcs, edc: edcMode } = tills(settings);
+  const { cash, edcs: allEdcs, edc: edcMode } = tills(settings);
+  const edcs = shiftEdcs(shift?.id, allEdcs); // only the machines ticked when the shift opened
   const viaEdc = method !== "cash" && edcMode;
   // One device per store sells (kasir utama): receipts and shifts never clash. Any other device says why it cannot.
   const notTill = !user.primary && !user.demo;

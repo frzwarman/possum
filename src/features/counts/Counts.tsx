@@ -46,7 +46,7 @@ export default function Counts(){
  async function type(stockId:string,e:Entry){if(!session)return;setTyped(t=>({...t,[stockId]:e}));const s=item(stockId);let counted:number|undefined
   try{counted=s?measure(s,e):undefined}catch{counted=undefined}
   const next={...session,lines:session.lines.map(l=>l.stockId===stockId?{...l,counted}:l)};setSession(next);await db.counts.put(next)}
- async function submit(){if(!session)return;const s=session;await act(async()=>{await commands.submitCount(s);setSession(undefined)},'Hasil hitung dikirim untuk ditinjau manajer')}
+ async function submit(){if(!session)return;const s=session;await act(async()=>{await commands.submitCount(s);setSession(undefined)},manager?'Hasil hitung dikirim untuk ditinjau':'Hasil hitung dikirim; manajer menyetujuinya di Takar atau langsung dari Telegram')}
  // CNT-2: expected = stock on hand when the count was taken (CT-01: the server sends it with a submitted count; a count sent from
  // here is measured against the movements up to its submit); gap valued at the latest cost; flagged over 5%. Ties (no cost yet)
  // put flagged lines first.

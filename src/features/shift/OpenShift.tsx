@@ -5,6 +5,7 @@ import { useApp } from '../../app/context'
 import { Button } from '../../components/ui/button'
 import { Money } from '../../components/ui/money'
 import { rupiah, tills, when } from '../../domain/calculate'
+import { rememberEdcs } from '../../lib/edcs'
 import type { ReactNode } from 'react'
 // Figma C1 "Open shift": greet the cashier, check what takes payments today, see what is not ready, open.
 // Every status on the right comes from the store's own data; nothing here claims a check the app cannot make.
@@ -25,7 +26,7 @@ export function OpenShift(){
  const drawer=last&&(last.settlements?(last.counted??0)-last.settlements.reduce((n,x)=>n+x.slip,0):(last.counted??0))
  const list=(names:string[])=>names.length<=2?names.join(' dan '):`${names.slice(0,2).join(', ')} dan ${names.length-2} lagi`
  async function open(){
-  await act(async()=>{await commands.openShift(cash?Number(opening):0);await navigate({to:'/pos'})},'Sif dibuka. Selamat melayani.')
+  await act(async()=>{const s=await commands.openShift(cash?Number(opening):0);if(edc)rememberEdcs(s.id,checked);await navigate({to:'/pos'})},'Sif dibuka. Selamat melayani.')
  }
  return <section className="page-content open-shift">
   <header className="open-shift-head"><span className="avatar">{user.name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()}</span>
