@@ -27,7 +27,7 @@ export default function Reports(){
  const [period,setPeriod]=useState('week');const [from,setFrom]=useState(()=>start('week'));const [to,setTo]=useState(today);const [closing,setClosing]=useState(false);const [counted,setCounted]=useState('');const [cashDialog,setCashDialog]=useState(false);const [amount,setAmount]=useState('');const [direction,setDirection]=useState('out');const [reason,setReason]=useState('');const [remote,setRemote]=useState<Record<string,number>|null>(null);const [ask,setAsk]=useState<ApprovalRequest>()
  // QA RPT-1: the range's own orders (server when signed in, the device otherwise), never the app's newest-500 window; the
  // shift's close and drawer read the shift's own orders.
- const {orders,loading,notice}=useRangeOrders(from,to,manager&&!(user.primary&&Boolean(shift))),shiftOrders=useShiftOrders(shift?.id)
+ const {orders,loading,notice}=useRangeOrders(from,to,manager),shiftOrders=useShiftOrders(shift?.id)
  const inRange=(at:string)=>{const d=day(at);return d>=from&&d<=to}
  const filtered=orders.filter(o=>inRange(o.payment?.at||o.createdAt))
  // Compliments are not sales; they live in the compliment budget on Today.
@@ -80,8 +80,7 @@ export default function Reports(){
  function reportExport(){const rows=[...new Set([...filtered,...orders.filter(o=>o.refund&&inRange(o.refund.at))])],jenis=(o:typeof rows[number])=>o.mode==='dinein'?'Makan di sini':o.mode==='takeaway'?'Bungkus':o.compliment?.kind==='family'?'Keluarga pemilik':'Staff meal'
   download(`takar-laporan-${from}-${to}.csv`,csv([['ID struk',`Waktu (${settings?.timezone||JAKARTA})`,'Kasir','Status','Metode','Subtotal','Diskon','Layanan','Pajak','Total','Jenis','Waktu refund','Nilai refund'],...rows.map(o=>[o.receiptId,stamp(o.payment?.at||o.createdAt,settings?.timezone),o.cashier,o.status,o.payment?.method||'',o.totals.subtotal,o.discount,o.totals.service,o.totals.tax,o.totals.total,jenis(o),o.refund?stamp(o.refund.at,settings?.timezone):'',o.refund?refundOf(o):''])]),'text/csv')}
  // PDF = the browser's print of a plain page with the same numbers as the screen.
- // Pilot rule: on the till with a shift open even a manager sees the cashier's view; the laptop shows everything.
- const boss=manager&&!(user.primary&&Boolean(shift))
+ const boss=manager
  function printReport(){const rows=[['Penjualan tercatat',rupiah(sales)],['Pembayaran bersih',rupiah(sales-refunds)],['Transaksi lunas',String(paid.length)],['Belum dibayar',rupiah(outstanding)],['Total diskon',rupiah(discounts)],['Pengembalian dana',rupiah(refunds)],['Biaya bahan terpakai',rupiah(Math.round(cogs))],['Food cost',sales?pct(cogs/sales):'0%'],['Terbuang',rupiah(Math.round(waste))],['Selisih hitung stok',rupiah(Math.round(gap))]]
   const w=window.open('','_blank');if(!w)return;const esc=(s:string)=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]!)
   w.document.write(`<!doctype html><title>Laporan ${from} – ${to}</title><style>body{font-family:system-ui;padding:32px;color:#222}h1{font-size:22px}table{border-collapse:collapse;width:100%;max-width:640px}td{padding:8px 4px;border-bottom:1px solid #ddd}td:last-child{text-align:right;font-weight:600}</style><h1>${esc(settings?.name||'')} · Laporan ${from} – ${to}</h1><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table><h2>Menu terlaris</h2><table>${best.map(b=>`<tr><td>${esc(b.name)}</td><td>${b.qty} porsi · ${rupiah(b.total)}</td></tr>`).join('')}</table><p>Dicetak ${when(Date.now(),settings?.timezone)} oleh ${esc(user.name)}.</p>`);w.document.close();w.focus();w.print()}

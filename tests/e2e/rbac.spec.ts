@@ -1,4 +1,4 @@
-import { test, expect, openShift, addItem, cart, go, sell, manualDiscount } from './meja'
+import { test, expect, openShift, addItem, cart, go, sell, manualDiscount, seedDiscount, savedDiscount } from './meja'
 import type { Page } from '@playwright/test'
 // Each demo role is its own sandbox on this device, like separate staff accounts.
 async function demoAs(page: Page, role: 'Pemilik · super admin' | 'Manajer · admin' | 'Kasir') {
@@ -61,11 +61,12 @@ test('a cashier sees the till and stock work: no sales figures, and counts the d
 
 test("a cashier's discount and void wait for a manager's PIN, and the approver is recorded", async ({ page }) => {
   await demoAs(page, 'Kasir')
+  await seedDiscount(page)
   await go(page, 'Kasir')
   await openShift(page)
   await cart(page).getByLabel(/Nomor pager/).fill('Meja 4')
   await addItem(page, 'Es teh manis')
-  await manualDiscount(page, '1000', 'Langganan')
+  await savedDiscount(page)
   const approval = await approveWith(page, 'Pemilik Demo', '000000')
   await expect(approval.getByRole('alert')).toHaveText('PIN salah')
   await expect(cart(page).locator('.bill-total')).toContainText(/Rp\s*6\.000/)

@@ -52,6 +52,7 @@ import { bootstrap, pinHash, team } from "../auth/Login";
 import { SESSION_GONE, discardRejected, signInAgain } from "../../lib/sync";
 import { roleTitle } from "../../domain/permissions";
 import { TelegramLink } from "./TelegramLink";
+import { printMode, printText, setPrintMode, type PrintMode } from "../../lib/printer";
 // Download links for the Android apps (twa/ and mobile/), set in .env at build time; an empty one hides its button.
 // Shown to the owner (super admin) only.
 const posApk = import.meta.env.VITE_POS_APK_URL || "";
@@ -149,8 +150,7 @@ export default function SettingsPage({ only }: { only?: "menu" | "team" } = {}) 
     suppliers,
   } = useApp();
   // Owner and manager tune the restaurant; chef and admin keep menu and ingredients; everyone has sync and device.
-  const tillLocked = user.primary && Boolean(shift);
-  const settingsRole = can(user.role, "settings") && !tillLocked, catalogRole = can(user.role, "catalog") && !tillLocked;
+  const settingsRole = can(user.role, "settings"), catalogRole = can(user.role, "catalog");
   const [tab, setTab] = useState<string>((only === "menu" ? catalogRole : only) ? only! : settingsRole ? "restaurant" : catalogRole ? "menu" : "sync");
   const [recipeUnit, setRecipeUnit] = useState("");
   const [effectFor, setEffectFor] = useState<number>();
@@ -241,6 +241,7 @@ export default function SettingsPage({ only }: { only?: "menu" | "team" } = {}) 
   const sold = new Set([...orders.flatMap((o) => o.lines.map((l) => l.itemId)), ...salesOrders.flatMap((o) => o.lines.map((l) => l.itemId))]);
   const [claim, setClaim] = useState(false);
   const [testPrint, setTestPrint] = useState(false);
+  const [printWith, setPrintWith] = useState<PrintMode>(printMode);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [pinDialog, setPinDialog] = useState(false);
   // Two different PINs: "PIN masuk" is this account's sign-in on the shared tablet (the account password);
@@ -947,13 +948,6 @@ export default function SettingsPage({ only }: { only?: "menu" | "team" } = {}) 
           </Button>
         )}
       </div>
-      {/* Only here: the back-office tabs are missing on the cashier device while a shift is open, so say why. */}
-      {tillLocked && (can(user.role, "settings") || can(user.role, "catalog")) && (
-        <p className="callout">
-          <AlertTriangle size={16} />
-          <span>Restoran, menu, dan bahan tertutup selama sif terbuka di kasir ini. Tutup sif dulu, atau buka dari laptop.</span>
-        </p>
-      )}
       {settingsRole && tab === "restaurant" && (
         <div className="settings-columns">
           <form className="panel" onSubmit={form.handleSubmit(saveSettings)}>
@@ -1528,9 +1522,20 @@ export default function SettingsPage({ only }: { only?: "menu" | "team" } = {}) 
                 <h2>Printer struk</h2>
                 <span className="dot-chip warning">Printer fisik belum diverifikasi</span>
               </div>
-              <p className="muted">
-                Lewat dialog cetak browser atau sistem. Cetak dipicu oleh operator; dialog browser tidak membuktikan
-                kertas tercetak.
+              <Select
+                label="Cara cetak di perangkat ini"
+                value={printWith}
+                onChange={(v) => { setPrintMode(v as PrintMode); setPrintWith(v as PrintMode); }}
+                options={[
+                  { value: "system", label: "Dialog cetak sistem (pratinjau)" },
+                  { value: "rawbt", label: "Langsung ke printer Bluetooth (RawBT)" },
+                ]}
+              />
+              <p className="small muted">
+                {printWith === "rawbt"
+                  ? "Struk dan tiket langsung terkirim ke printer tanpa pratinjau. Pasang aplikasi RawBT di tablet ini dan pasangkan printer di dalamnya sekali."
+                  : "Setiap cetak membuka pratinjau; kasir memilih printer lalu menekan Cetak."}{" "}
+                Cetak tidak membuktikan kertas keluar; periksa hasilnya.
               </p>
             <Button
               className="full mt"
@@ -1552,8 +1557,8 @@ export default function SettingsPage({ only }: { only?: "menu" | "team" } = {}) 
               </li>
             </ul>
             <p className="small muted">
-              Bluetooth ESC/POS, cetak diam-diam, dan pemotong otomatis tidak
-              dijamin oleh PWA.
+              Cetak langsung lewat RawBT perlu diuji dengan printer sebenarnya:
+              lebar kolom, pemotong kertas, dan sambungan Bluetooth.
             </p>
             </details>
             </article>
@@ -2116,7 +2121,7 @@ export default function SettingsPage({ only }: { only?: "menu" | "team" } = {}) 
                 reprint: false,
                 lineIds: [],
               });
-              window.print();
+              await printText(`${settings?.name}\nTES CETAK ${settings?.receiptWidth} mm\n12345678901234567890123456789012\nNasi goreng × 2  Rp50.000\nTOTAL Rp50.000\nPeriksa margin dan keterbacaan.\nBukan transaksi penjualan.`, settings?.receiptWidth ?? 58);
             })
           }
         >

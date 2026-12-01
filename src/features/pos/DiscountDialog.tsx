@@ -25,7 +25,7 @@ export function DiscountDialog({ open, onClose, draft, settings, manager, type, 
 }) {
   const today = businessDay(new Date().toISOString(), settings?.timezone, settings?.cutoff);
   const running = (settings?.discounts ?? []).filter((d) => discountRunning(d, today));
-  const [tab, setTab] = useState<"saved" | "manual">(running.length ? "saved" : "manual");
+  const [tab, setTab] = useState<"saved" | "manual">(running.length || !manager ? "saved" : "manual");
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<Discount["kind"]>("percent");
   const [value, setValue] = useState("10");
@@ -42,10 +42,10 @@ export function DiscountDialog({ open, onClose, draft, settings, manager, type, 
   const applied = draft.discount > 0 || Boolean(draft.discountId);
   return (
     <Dialog open={open} onOpenChange={onClose} title="Diskon" description={`${draft.lines.filter((l) => !l.cancelled).length} menu · ${rupiah(subtotal)}${settings?.taxBps || settings?.serviceBps ? " sebelum pajak" : ""}`} className="discount-dialog">
-      <div className="segmented discount-tabs" role="group" aria-label="Jenis diskon">
+      {manager && <div className="segmented discount-tabs" role="group" aria-label="Jenis diskon">
         <button type="button" className={tab === "saved" ? "active" : ""} aria-pressed={tab === "saved"} onClick={() => setTab("saved")}>Tersimpan {running.length}</button>
         <button type="button" className={tab === "manual" ? "active" : ""} aria-pressed={tab === "manual"} onClick={() => setTab("manual")}>Manual</button>
-      </div>
+      </div>}
       {tab === "saved" ? (
         <>
           <label className="discount-search">
@@ -67,10 +67,10 @@ export function DiscountDialog({ open, onClose, draft, settings, manager, type, 
                 </button>
               );
             })}
-            {!running.length && <p className="small muted">Belum ada diskon tersimpan yang berlaku hari ini. Manajer menambahkannya di menu Diskon.</p>}
+            {!running.length && <p className="small muted">Belum ada diskon tersimpan yang berlaku hari ini. Pemilik atau manajer menambahkannya di menu Diskon.</p>}
             {running.length > 0 && !shown.length && <p className="small muted">Tidak ada diskon yang cocok.</p>}
           </div>
-          <p className="small muted">Ketuk diskon tersimpan, keranjang langsung berubah. Diskon manual perlu persetujuan manajer.</p>
+          <p className="small muted">{manager ? "Ketuk diskon tersimpan, keranjang langsung berubah. Diskon manual perlu persetujuan manajer." : "Ketuk diskon tersimpan, keranjang langsung berubah. Kasir hanya memakai diskon yang dibuat pemilik atau manajer."}</p>
         </>
       ) : (
         <>
@@ -107,9 +107,8 @@ export function DiscountDialog({ open, onClose, draft, settings, manager, type, 
             <span>Diskon, {scope === "order" ? "seluruh pesanan" : scope === "beverage" ? "minuman" : "makanan"}{kind === "percent" ? ` ${Number(value) || 0}%` : ""}</span><b>−{rupiah(manual)}</b>
             <span>Total baru{settings?.taxBps || settings?.serviceBps ? ", termasuk pajak" : ""}</span><strong>{rupiah(bill(manual).total)}</strong>
           </div>
-          {!manager && <p className="small muted">Diskon manual perlu persetujuan manajer: PIN-nya di kasir, atau lewat Telegram bila tidak di tempat. Sama seperti pembatalan.</p>}
           <Button className="full" disabled={!manual || !why || (kind === "percent" && Number(value) > 100)} onClick={() => onPick({ discount: manual, reason: why, rule: { kind, value: Math.min(Number(value), 1e9), scope } })}>
-            {manager ? "Terapkan diskon" : "Minta persetujuan manajer"}
+            Terapkan diskon
           </Button>
         </>
       )}

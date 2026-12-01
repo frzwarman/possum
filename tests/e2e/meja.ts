@@ -41,6 +41,8 @@ export async function sell(page:Page,{tendered}:{tendered?:string}={}){
 // 'Stok' also matches 'Hitung stok' and 'Kasir' carries a shortcut badge: take the first link whose text starts with the label.
 // On the till the rail holds only Sif, Kasir, Pesanan and Stok: Produksi and Hitung stok open from the Stok page.
 export async function go(page:Page,label:string){
+ // The owner and manager see the full sidebar on the till too, where the shift is on Laporan, not on a Sif rail icon.
+ if(label==='Sif'&&await page.locator('.sidebar').getByRole('link',{name:/^Laporan/}).first().waitFor({timeout:1500}).then(()=>true,()=>false)){await page.locator('.sidebar').getByRole('link',{name:/^Laporan/}).first().click();return}
  const name=new RegExp('^'+label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),link=page.locator('.sidebar').getByRole('link',{name}).first()
  if(await link.waitFor({timeout:3000}).then(()=>true,()=>false)){await link.click();return}
  await page.locator('.sidebar').getByRole('link',{name:/^Stok/}).first().click()
@@ -60,4 +62,20 @@ export async function manualDiscount(page:Page,amount:string,reason:string){
  await dialog.getByRole('button',{name:'Lainnya'}).click()
  await dialog.getByLabel('Alasan lain').fill(reason)
  await dialog.getByRole('button',{name:/^(Terapkan diskon|Minta persetujuan manajer)$/}).click()
+}
+
+// A cashier cannot make a discount, only tap one the owner or manager saved. This seeds one that asks for a manager's
+// PIN (the demo has none) the way pull() would write it, then taps it from the cart's discount button.
+export async function seedDiscount(page:Page,name='Langganan',value=1000){
+ await page.evaluate(async({name,value})=>{
+  const db:IDBDatabase=await new Promise((ok,no)=>{const n=(indexedDB.databases() as never as Promise<{name:string}[]>).then(l=>l.map(d=>d.name).find(x=>x.startsWith('meja-demo-'))!);n.then(n=>{const r=indexedDB.open(n);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})})
+  await new Promise<void>((ok,no)=>{const st=db.transaction('settings','readwrite').objectStore('settings'),g=st.getAll();g.onsuccess=()=>{const [s]=g.result;const w=st.put({...s,discounts:[{id:'guest',name,note:'',kind:'amount',value,scope:'order',from:'2026-01-01',to:'2099-12-31',approval:true}]});w.onsuccess=()=>ok();w.onerror=()=>no(w.error)}})
+  db.close()
+ },{name,value})
+ await page.reload()
+ await expect(page.locator('.menu-grid, .page-content').first()).toBeVisible()
+}
+export async function savedDiscount(page:Page,name='Langganan'){
+ await cart(page).getByRole('button',{name:'Diskon',exact:true}).click()
+ await page.getByRole('dialog',{name:'Diskon'}).locator('.discount-card').filter({hasText:name}).click()
 }

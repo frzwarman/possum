@@ -1,7 +1,7 @@
 import { pbkdf2Sync } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { test, expect, demo, go, openShift, addItem, cart, manualDiscount } from './meja'
+import { test, expect, demo, go, openShift, addItem, cart, manualDiscount, seedDiscount, savedDiscount } from './meja'
 
 // CTL-4 on a staff till (not the demo, which never locks): a cashier on the primary device, PIN 123456 kept as
 // the hash sign-in leaves (Login.tsx pinHash: PBKDF2-SHA256, 200,000 rounds, salted with the user id).
@@ -64,10 +64,11 @@ test("the manager's approval over the discount dialog reads out its own request"
   await page.getByRole('combobox', { name: 'Coba sebagai' }).click()
   await page.getByRole('option', { name: 'Kasir' }).click()
   await page.getByRole('button', { name: 'Jelajahi demo lokal' }).click()
+  await seedDiscount(page)
   await go(page, 'Kasir')
   await openShift(page)
   await addItem(page, 'Es teh manis')
-  await manualDiscount(page, '1000', 'Langganan')
+  await savedDiscount(page)
   // Both dialogs are open; the approval must not point at the discount dialog's description.
   await expect(page.getByRole('dialog', { name: 'Persetujuan manajer' })).toHaveAccessibleDescription(/^Kasir Demo meminta: Diskon Rp1\.000/)
 })

@@ -46,7 +46,7 @@ export default async ({ db, test, read, send, assert, randomUUID, settings, worl
    alter default privileges in schema public grant all on tables to anon,authenticated,service_role;
    alter default privileges in schema public grant all on functions to anon,authenticated,service_role;
    alter default privileges in schema public grant all on sequences to anon,authenticated,service_role;`);
-  for (const file of (await readdir("supabase/migrations")).sort()) await hosted.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
+  for (const file of (await readdir("supabase/migrations")).filter((f) => f.endsWith(".sql")).sort()) await hosted.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
   await test("QA security SQL-18: with Supabase's default privileges, no table or view in public is left writable (anon holds nothing, a member only SELECT)", async () => {
     const { rows } = await hosted.query(`select c.relname as relation,r.name as role,string_agg(p.name,',' order by p.name) as holds
      from pg_class c join pg_namespace n on n.oid=c.relnamespace,unnest(array['anon','authenticated']) r(name),unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p(name)

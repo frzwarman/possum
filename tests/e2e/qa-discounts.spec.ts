@@ -5,6 +5,7 @@ import type { Page } from '@playwright/test'
 import { test, expect, demo, cart, openShift, addItem } from './meja'
 
 const VIP = { id: 'vip', name: 'Tamu VIP', note: '', kind: 'percent', value: 20, scope: 'order', from: '2026-01-01', to: '2099-12-31', approval: true }
+const TEN = { ...VIP, id: 'ten', name: 'Sepuluh persen', value: 10 }
 const day = () => new Date(Date.now() + 7 * 3600e3 - 4 * 3600e3).toISOString().slice(0, 10)
 
 // The demo keeps one IndexedDB per role; settings are patched the way pull() writes them.
@@ -84,13 +85,14 @@ async function menuButton(page: Page, label: string) {
 }
 
 test('TILL-02: a manager approves 10% on 234.000; lines come off; the order is charged 10% of what is left', async ({ page }) => {
-  await cashier(page)
+  await cashier(page, { discounts: [TEN] })
   await add(page, 'Ziggy Fried Rice')
   await add(page, 'Iced Americano', 4)
   await add(page, 'Hot Americano', 3)
   await add(page, 'Es jeruk peras', 3)
   await expect(bill(page, 'Subtotal')).toContainText('Rp234.000')
-  await manualPercent(page)
+  await cart(page).getByRole('button', { name: 'Diskon', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Diskon' }).locator('.discount-card').filter({ hasText: 'Sepuluh persen' }).click()
   await expect(pinDialog(page)).toContainText('Diskon Rp23.400')
   await approve(page)
   await expect(bill(page, 'Diskon')).toContainText('Rp23.400')
@@ -99,7 +101,7 @@ test('TILL-02: a manager approves 10% on 234.000; lines come off; the order is c
   await expect(pinDialog(page)).toBeHidden()
   await payCash(page)
   const [o] = await rows(page, 'orders')
-  expect([o.totals.subtotal, o.totals.discount, o.discountApprovedBy, o.discountRule]).toEqual([38000, 3800, 'Manajer Demo', { kind: 'percent', value: 10, scope: 'order' }])
+  expect([o.totals.subtotal, o.totals.discount, o.discountApprovedBy, o.discountId]).toEqual([38000, 3800, 'Manajer Demo', 'ten'])
 })
 
 test('TILL-02: a 50% drinks-only discount is gone once the drink is; 10% follows the cart as it grows', async ({ page }) => {

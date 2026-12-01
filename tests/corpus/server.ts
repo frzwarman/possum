@@ -13,7 +13,7 @@ const ROOT = new URL('../../', import.meta.url).pathname
 export async function createDatabase() {
   const pg = new PGlite({ extensions: { pgcrypto } })
   await pg.exec(`create schema auth;create schema extensions;create role anon;create role authenticated;create role service_role;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`)
-  for (const file of (await readdir(ROOT + 'supabase/migrations')).sort()) await pg.exec(await readFile(ROOT + 'supabase/migrations/' + file, 'utf8'))
+  for (const file of (await readdir(ROOT + 'supabase/migrations')).filter((f) => f.endsWith('.sql')).sort()) await pg.exec(await readFile(ROOT + 'supabase/migrations/' + file, 'utf8'))
   return pg
 }
 

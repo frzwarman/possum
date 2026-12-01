@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { browserPrinter, receiptText } from '../../src/lib/printer'
+import { browserPrinter, escpos, kitchenText, layout, rawbtUrl, receiptText } from '../../src/lib/printer'
 import { rupiah, totals } from '../../src/domain/calculate'
 import { defaultSettings, sampleMenu } from '../../src/domain/sample'
 import type { Line, Order } from '../../src/domain/types'
@@ -107,5 +107,34 @@ describe('browserPrinter adapter',()=>{
   vi.stubGlobal('print',print) // jsdom has no real print dialog
   await expect(browserPrinter.requestPrint()).resolves.toBeUndefined()
   expect(print).toHaveBeenCalledOnce()
+ })
+})
+
+describe('direct printing (ESC/POS for RawBT)',()=>{
+ const o=cash(order([line('nasi-goreng',{qty:2,name:'Nasi goreng spesial dengan telur mata sapi'})]),100_000)
+ it('fits every line to the paper and right-aligns amounts',()=>{
+  for(const [w,cols] of [[58,32],[80,48]] as const){
+   const lines=layout(receiptText(o),cols)
+   expect(Math.max(...lines.map(l=>l.length))).toBeLessThanOrEqual(cols)
+   const total=lines.find(l=>l.startsWith('TOTAL'))!
+   expect(total).toHaveLength(cols);expect(total.endsWith(rupiah(o.totals.total))).toBe(true)
+   expect(lines.join('\n')).toMatch(/^2x Nasi goreng/m)// × becomes x
+   expect(escpos(receiptText(o),w).every(b=>b<128)).toBe(true)// ASCII and control codes only
+  }
+ })
+ it('resets first and cuts last',()=>{
+  const b=[...escpos('Toko\nTOTAL Rp1',58)]
+  expect(b.slice(0,2)).toEqual([27,64])
+  expect(b.slice(-4)).toEqual([29,86,66,0])
+ })
+ it('wraps the RawBT link around base64 of the bytes',()=>{
+  const url=rawbtUrl(escpos('Tes',58))
+  expect(url).toMatch(/^intent:base64,[A-Za-z0-9+/=]+#Intent;scheme=rawbt;package=ru\.a402d\.rawbtprinter;end;$/)
+  expect([...atob(url.slice(14,url.indexOf('#')))].map(c=>c.charCodeAt(0))).toEqual([...escpos('Tes',58)])
+ })
+ it('marks new kitchen lines and copies',()=>{
+  const t=kitchenText(o,o.lines,new Set([o.lines[0].id]),true,'kitchen')
+  expect(t.split('\n')[0]).toBe('DAPUR - SALINAN')
+  expect(t).toContain('[BARU]')
  })
 })

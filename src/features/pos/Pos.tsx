@@ -359,7 +359,6 @@ export default function Pos() {
           {moreOpen && (
             <div className="cart-menu">
               <button disabled={busy || !count || !shift} onClick={() => { setMoreOpen(false); void save(); }}><Save size={16} /> Simpan pesanan</button>
-              {!comp && <button onClick={() => { setMoreOpen(false); setDiscountDialog(true); }}><Percent size={16} /> Diskon</button>}
               {draft.orderId && <button disabled={busy} onClick={() => { setMoreOpen(false); void newOrder(); }}><FilePlus size={16} /> Mulai pesanan baru</button>}
               {/* A new order not saved yet is only a draft: empty it in one go, with the next free pager. */}
               {!draft.orderId && count > 0 && <button onClick={() => { setMoreOpen(false); void update(fresh(pager)); }}><Eraser size={16} /> Kosongkan pesanan</button>}

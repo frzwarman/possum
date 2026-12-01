@@ -19,13 +19,13 @@ test('happy path: open shift, sell an item with a modifier, take cash, close the
  await expect(receipt.locator('.receipt-sums')).toContainText(/Kembalian/)
  await expect(receipt.locator('.receipt-sums')).toContainText(/Rp\s*20\.000/)
  await receipt.getByRole('button',{name:'Tutup'}).click()
- // Pilot rule: while the shift is open the till shows the cashier's blind view, even to the owner.
+ // The menu follows the role: the owner on the till keeps the back office (Laporan) next to the shift.
  await go(page,'Sif')
- await expect(page.getByRole('heading',{name:'Sif & kas'})).toBeVisible()
- await expect(page.locator('.sidebar').getByRole('link',{name:'Laporan'})).toHaveCount(0)
+ await expect(page.getByRole('heading',{name:'Laporan',exact:true})).toBeVisible()
+ await expect(page.locator('.sidebar').getByRole('link',{name:'Laporan'})).toHaveCount(1)
  await page.getByRole('button',{name:'Tutup sif'}).click()
  const closing=page.getByRole('dialog',{name:'Tutup sif'})
- await expect(closing.locator('.payment-total, .bill-total')).toHaveCount(0)
+ await expect(closing.locator('.payment-total, .bill-total')).toHaveCount(2) // the owner sees the expected cash and the gap
  await closing.getByLabel(/Uang tunai yang dihitung/).fill('225000')
  await closing.getByRole('button',{name:'Konfirmasi tutup sif'}).click()
  await expect(closing).toBeHidden()

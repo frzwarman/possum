@@ -9,7 +9,7 @@ let passed = 0,
 await db.exec(
   `create schema auth;create schema extensions;create role anon;create role authenticated;create role service_role;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`,
 );
-for (const file of (await readdir("supabase/migrations")).sort()) {
+for (const file of (await readdir("supabase/migrations")).filter((f) => f.endsWith(".sql")).sort()) {
   try {
     await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
   } catch (e) {
@@ -829,16 +829,16 @@ await test("Nobody approves their own request with their own PIN; the admin's co
   }
 });
 await test("A cashier's gap over the limit needs a PIN; an owner closes anyone's shift, also after the 12 hours", async () => {
-  await send(op("shift.close", { id: ownerShift, counted: 0 }));
+  await send(op("shift.close", { id: ownerShift, counted: 0, note: "Selisih uji" }));
   await login(cashier);
   const s1 = randomUUID();
   await send(op("shift.open", { id: s1, opening: 100000 }));
-  await assert.rejects(send(op("shift.close", { id: s1, counted: 200000 })), /Manager approval required/);
+  await assert.rejects(send(op("shift.close", { id: s1, counted: 200000, note: "Selisih uji" })), /Manager approval required/);
   await send(op("shift.close", { id: s1, counted: 110000 }));
   const s2 = randomUUID();
   await send(op("shift.open", { id: s2, opening: 100000 }));
   const granted = await approve(owner, "482915", "variance", null, 100000);
-  await send(op("shift.close", { id: s2, counted: 200000, approval: granted.id }));
+  await send(op("shift.close", { id: s2, counted: 200000, note: "Selisih uji", approval: granted.id }));
   assert.deepEqual((await read("select variance::int as v,variance_approved_by as by from public.shifts where id=$1", [s2])).rows, [{ v: 100000, by: "Owner" }]);
   const s3 = randomUUID();
   await send(op("shift.open", { id: s3, opening: 0 }));
@@ -1112,8 +1112,8 @@ await test("Cashless: card or QRIS on a named EDC, compliments priced by rule, a
   // Close: BCA expects 38.500 + 77.000, BRI 17.500. Offsetting gaps still count as their sum.
   const settlements = [{ edc: "BCA", slip: 135500 }, { edc: "BRI", slip: 0 }];
   await assert.rejects(send(op("shift.close", { id: sC, counted: 1, settlements })), /Settlement total mismatch/);
-  await assert.rejects(send(op("shift.close", { id: sC, counted: 135500, settlements })), /Manager approval required/);
-  await send(op("shift.close", { id: sC, counted: 135500, settlements, approval: (await approve(owner, "482915", "variance", null, 37500)).id }));
+  await assert.rejects(send(op("shift.close", { id: sC, counted: 135500, settlements, note: "Selisih uji" })), /Manager approval required/);
+  await send(op("shift.close", { id: sC, counted: 135500, settlements, note: "Selisih uji", approval: (await approve(owner, "482915", "variance", null, 37500)).id }));
   const closed = (await read("select settlements,variance::int as v from public.shifts where id=$1", [sC])).rows[0];
   assert.deepEqual([closed.v, closed.settlements], [2500, [{ edc: "BCA", expected: 115500, slip: 135500 }, { edc: "BRI", expected: 17500, slip: 0 }]]);
   await login(owner);
@@ -1138,8 +1138,8 @@ await test("A store that takes cash and EDC: cash needs no machine, card does, a
   await send(op("payment.record", { id: a, expectedRevision: 2, method: "card", tendered: 0, verified: true, edc: "BCA" }));
   await send(op("payment.record", { id: b, expectedRevision: 2, method: "cash", tendered: 50000, verified: true }));
   // Drawer 129.000 (6.000 short), BCA slip 41.000 (6.000 over): a 12.000 gap, never netted to zero.
-  await assert.rejects(send(op("shift.close", { id: sM, counted: 170000, settlements: [{ edc: "BCA", slip: 41000 }] })), /Manager approval required/);
-  await send(op("shift.close", { id: sM, counted: 170000, settlements: [{ edc: "BCA", slip: 41000 }], approval: (await approve(owner, "482915", "variance", null, 12000)).id }));
+  await assert.rejects(send(op("shift.close", { id: sM, counted: 170000, settlements: [{ edc: "BCA", slip: 41000 }], note: "Selisih uji" })), /Manager approval required/);
+  await send(op("shift.close", { id: sM, counted: 170000, settlements: [{ edc: "BCA", slip: 41000 }], note: "Selisih uji", approval: (await approve(owner, "482915", "variance", null, 12000)).id }));
   assert.deepEqual((await read("select counted::int as c,expected::int as e,variance::int as v from public.shifts where id=$1", [sM])).rows, [{ c: 170000, e: 170000, v: 0 }]);
   await login(owner);
   await send(op("settings.update", { settings: current }));

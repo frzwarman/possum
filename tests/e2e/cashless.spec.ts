@@ -65,7 +65,7 @@ test('a cashless day: EDC payment, compliment, item void, count, then the EDC se
   await expect(page.getByText(/Pengembalian .* tercatat/)).toBeVisible()
   // Close: count first, then each EDC's slip. BRI took the rice only now.
   await go(page, 'Sif')
-  await expect(page.getByRole('heading', { name: 'Tutup sif', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Laporan', level: 1 })).toBeVisible()
   await expect(page.locator('.metric').filter({ hasText: 'Staf Rp' })).toContainText('Rp6.000')
   await page.getByLabel('Slip EDC BCA').fill('0')
   await page.getByLabel('Slip EDC BRI').fill('25000')

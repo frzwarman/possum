@@ -27,8 +27,7 @@ export default function Inventory(){
  const [kind,setKind]=useState<'purchase'|'waste'|'count'|'adjustment'|'opening'>('purchase');const [amountText,setAmount]=useState('');const [unit,setUnit]=useState('');const [reason,setReason]=useState('');const [cost,setCost]=useState('0');const [drawer,setDrawer]=useState(false);const [negative,setNegative]=useState(false);const [photo,setPhoto]=useState<string>();const [photoBusy,setPhotoBusy]=useState(false)
  const [confirm,setConfirm]=useState<'high'|'low'>()
  const [low,setLow]=useState(false);const [area,setArea]=useState('');const [query,setQuery]=useState('');const find=useRef<HTMLInputElement>(null)
- // Pilot rule: deliveries and adjustments are manager work and stay off the till while a shift is open.
- const inventory=can(user.role,'inventory')&&!(user.primary&&shift),waste=can(user.role,'waste')
+ const inventory=can(user.role,'inventory'),waste=can(user.role,'waste')
  if(!inventory&&!waste)return <Navigate to="/pos"/>
  const areas=[...new Set(stockItems.map(s=>s.area).filter((a):a is string=>Boolean(a)))].sort()
  const shown=search(stockItems.filter(s=>(!low||balance(s.id)<=s.threshold)&&(!area||s.area===area)),query)

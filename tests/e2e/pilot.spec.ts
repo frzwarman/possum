@@ -19,13 +19,13 @@ test('without station tablets, paying sends the order and moves stock in one tap
   await pay.getByRole('button', { name: /Catat pembayaran/ }).click()
   await expect(page.getByRole('dialog', { name: 'Pembayaran tercatat' })).toBeVisible()
   await page.keyboard.press('Escape')
-  // The owner is on the till with a shift open: stock work yes, back office no.
-  await expect(page.locator('.sidebar').getByRole('link', { name: 'Hari ini' })).toHaveCount(0)
+  // The menu follows the role, not the device: the owner on the till still has the back office.
+  await expect(page.locator('.sidebar').getByRole('link', { name: 'Hari ini' })).toHaveCount(1)
   await go(page, 'Stok')
   await expect(balance(page, 'Teh (porsi)')).toHaveText('49')
   await page.locator('.stock-row').filter({ hasText: 'Teh (porsi)' }).getByRole('button', { name: 'Catat stok' }).click()
   const dialog = page.getByRole('dialog', { name: 'Teh (porsi)' })
-  await expect(dialog.getByRole('combobox', { name: /^Jenis pencatatan/ })).toContainText('Terbuang')
+  await expect(dialog.getByRole('combobox', { name: /^Jenis pencatatan/ })).toContainText('Kiriman')
   await page.keyboard.press('Escape')
   await go(page, 'Hitung stok')
   await expect(page.getByRole('heading', { name: 'Hitung stok', level: 1 })).toBeVisible()
