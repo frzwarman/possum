@@ -32,3 +32,35 @@ test('Stok pages its list of bahan, and the sidebar pops the item that opens', a
   const calm = await page.evaluate(() => getComputedStyle(document.querySelector('.nav-link.active')!).animationName)
   expect(calm).toBe('none')
 })
+
+// The search box above a paged table must lay out as one row inside its box (icon, then the text field), on Hari ini and Stok.
+test('the search box above Hampir habis is one tidy row, and searching narrows every page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await demo(page)
+  await page.evaluate(async () => {
+    const name = (await indexedDB.databases()).map((d) => d.name!).find((n) => n.startsWith('meja-demo-'))!
+    const db: IDBDatabase = await new Promise((ok, no) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })
+    await new Promise<void>((ok, no) => {
+      const tx = db.transaction('stock', 'readwrite'), st = tx.objectStore('stock')
+      for (let i = 1; i <= 34; i++) st.put({ id: `seed-${i}`, name: `Bahan uji ${String(i).padStart(2, '0')}`, unit: 'g', threshold: 1000, area: i % 2 ? 'Bar' : 'Dapur', aliases: [] })
+      tx.oncomplete = () => ok(); tx.onerror = () => no(tx.error)
+    })
+    db.close()
+  })
+  for (const [path, label] of [['/today', 'Cari bahan yang hampir habis'], ['/inventory', 'Cari bahan yang habis']] as const) {
+    await page.goto(path)
+    const input = page.getByLabel(label)
+    await expect(input).toBeVisible()
+    const box = (await page.locator('.paged-search').first().boundingBox())!, field = (await input.boundingBox())!
+    const icon = (await page.locator('.paged-search svg').first().boundingBox())!
+    expect(box.height).toBeGreaterThan(34)
+    expect(box.height).toBeLessThan(64)
+    expect(field.y).toBeGreaterThanOrEqual(box.y - 1)
+    expect(field.y + field.height).toBeLessThanOrEqual(box.y + box.height + 1)
+    expect(Math.abs(icon.y + icon.height / 2 - (field.y + field.height / 2))).toBeLessThan(6) // same row
+    expect(icon.x + icon.width).toBeLessThanOrEqual(field.x + 2) // icon before the text
+    await input.fill('uji 3')
+    await expect(page.locator('.data-table tbody tr')).toHaveCount(5)
+    await expect(input.locator('xpath=ancestor::article[1]').getByRole('navigation', { name: 'Halaman daftar' })).toHaveCount(0)
+  }
+})

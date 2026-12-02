@@ -27,7 +27,7 @@ describe('Paged', () => {
   it('searches the whole list, goes back to page 1, and says so when nothing fits', () => {
     render(<Paged items={items} match={(i, q) => i.name.toLowerCase().includes(q.toLowerCase())}>{list}</Paged>)
     fireEvent.click(screen.getByRole('button', { name: 'Halaman berikutnya' }))
-    const box = screen.getByRole('textbox')
+    const box = screen.getByRole('searchbox')
     fireEvent.change(box, { target: { value: 'bahan 2' } })
     expect(shown()).toEqual(['Bahan 20', 'Bahan 21', 'Bahan 22', 'Bahan 23', 'Bahan 24', 'Bahan 25'])
     expect(screen.queryByRole('navigation')).toBeNull()
@@ -38,12 +38,12 @@ describe('Paged', () => {
 
   it('has no search box or pager for a short list, and a page size of its own', () => {
     const { rerender } = render(<Paged items={items.slice(0, 8)} match={() => true}>{list}</Paged>)
-    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('searchbox')).toBeNull()
     expect(screen.queryByRole('navigation')).toBeNull()
     expect(shown()).toHaveLength(8)
     rerender(<Paged items={items} size={20}>{list}</Paged>)
     expect(shown()).toHaveLength(20)
-    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('searchbox')).toBeNull()
   })
 
   it('returns to page 1 when the outside filter changes', () => {

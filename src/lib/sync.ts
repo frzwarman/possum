@@ -166,9 +166,12 @@ export async function synchronize(db:MejaDB,user:Identity,transport:Transport=se
 }
 // The store's logo lives on the restaurant row, not in the pull: ask when it last changed (a few bytes), download it
 // only when that differs from the copy on this device. The copy keeps the receipt and sidebar right offline.
+// Asked at most every 5 minutes: the logo almost never changes, and sync ticks every 5-30 s.
+let logoChecked=0
 async function refreshLogo(db:MejaDB,user:Identity){
- if(!supabase)return
+ if(!supabase||Date.now()-logoChecked<300000)return
  const {data,error}=await supabase.from('restaurants').select('logo_at').eq('id',user.restaurantId).retry(false).maybeSingle();if(error||!data)return
+ logoChecked=Date.now()
  const at=(data as {logo_at:string|null}).logo_at??'';if(at===((await db.meta.get('logoAt'))?.value??''))return
  const {data:row,error:e}=await supabase.from('restaurants').select('logo').eq('id',user.restaurantId).retry(false).maybeSingle();if(e||!row)return
  const logo=(row as {logo:string|null}).logo

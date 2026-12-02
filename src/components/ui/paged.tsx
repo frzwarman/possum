@@ -24,10 +24,10 @@ export function Paged<T>({ items, children, match, size = 10, label = 'Cari', pl
   return (
     <>
       {match && items.length > size && (
-        <label className="search-box compact paged-search">
+        <div className="search-box compact paged-search">
           <Search size={16} aria-hidden />
-          <input aria-label={label} placeholder={placeholder} value={query} onChange={(e) => { setQuery(e.target.value); setPage(0) }} />
-        </label>
+          <input type="search" aria-label={label} placeholder={placeholder} value={query} onChange={(e) => { setQuery(e.target.value); setPage(0) }} />
+        </div>
       )}
       {found.length ? children(found.slice(at * size, at * size + size)) : <p className="muted">Tidak ada {noun} yang cocok dengan “{query.trim()}”.</p>}
       {pages > 1 && (

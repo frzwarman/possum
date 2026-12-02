@@ -895,3 +895,5 @@ label.slip-field{flex-direction:row;justify-self:end;width:auto}
 @keyframes nav-icon-pop{0%{transform:scale(.6) rotate(-14deg)}60%{transform:scale(1.28) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
 @keyframes page-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.nav-link,.nav-link.active,.nav-link.active svg,.page-content{animation:none}.nav-link,.bottom-nav a,.bottom-nav button{transition:background-color 160ms ease,color 160ms ease}.nav-link:active,.bottom-nav a:active,.bottom-nav button:active{transform:none}}
+.search-box.compact.paged-search,.stock-page .search-box.compact.paged-search{background:var(--bg-subtle);width:min(360px,100%)}
+.search-box.compact.paged-search input{height:100%;min-height:0;padding:0;border:0;background:transparent;flex:1;min-width:0}

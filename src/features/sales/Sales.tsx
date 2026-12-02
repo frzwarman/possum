@@ -3,6 +3,7 @@ import { Navigate } from "@tanstack/react-router";
 import { ReceiptText } from "lucide-react";
 import { useApp } from "../../app/context";
 import { Button } from "../../components/ui/button";
+import { Paged } from "../../components/ui/paged";
 import { businessDay, isSale, rupiah, when } from "../../domain/calculate";
 import type { Order } from "../../domain/types";
 import { Receipt } from "../orders/Receipt";
@@ -105,6 +106,8 @@ export default function Sales() {
       <article className="panel">
         <div className="table-scroll">
           {tab === "receipts" ? (
+            <Paged items={paid} size={20} noun="struk" resetKey={`${from}|${to}`} label="Cari struk" placeholder="Cari label, struk atau kasir"
+              match={(o, q) => [o.label, o.receiptId, o.cashier].some((v) => (v ?? "").toLowerCase().includes(q.trim().toLowerCase()))}>{(list) => (
             <table className="data-table">
               <thead>
                 <tr>
@@ -117,7 +120,7 @@ export default function Sales() {
                 </tr>
               </thead>
               <tbody>
-                {paid.map((o) => (
+                {list.map((o) => (
                   <tr key={o.id}>
                     <td>{when(o.payment!.at, settings?.timezone, { dateStyle: "short", timeStyle: "short" })}</td>
                     <td>
@@ -140,11 +143,12 @@ export default function Sales() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table>)}</Paged>
           ) : (
+            <Paged items={rows} size={20} noun="baris" resetKey={`${tab}|${from}|${to}`}>{(list) => (
             <table className="data-table">
               <tbody>
-                {rows.map(([a, b, c]) => (
+                {list.map(([a, b, c]) => (
                   <tr key={a}>
                     <td>{a}</td>
                     <td>{b}</td>
@@ -152,7 +156,7 @@ export default function Sales() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table>)}</Paged>
           )}
         </div>
         {!paid.length && <p className="muted">Belum ada pembayaran di rentang ini.</p>}
