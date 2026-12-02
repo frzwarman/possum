@@ -12,7 +12,9 @@
     "test:e2e": "playwright test",
     "test:db": "node scripts/test-db.mjs",
     "measure": "node scripts/measure.mjs",
-    "staff": "node --env-file=.env.admin scripts/provision-staff.mjs"
+    "staff": "node --env-file=.env.admin scripts/provision-staff.mjs",
+    "format": "prettier --write \"{src,tests,scripts}/**/*.{ts,tsx,css,mjs}\" \"*.{ts,json}\"",
+    "format:check": "prettier --check \"{src,tests,scripts}/**/*.{ts,tsx,css,mjs}\" \"*.{ts,json}\""
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",

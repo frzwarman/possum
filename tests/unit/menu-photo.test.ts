@@ -17,8 +17,6 @@ describe("optional menu photos", () => {
     // menu/F7: WebKit cannot encode WebP from a canvas, so a JPEG is taken too; a PNG (its fallback) is not.
     expect(validateMenuPhotoData("data:image/jpeg;base64,/9j/4AAQ")).toBe(true);
     expect(validateMenuPhotoData("data:image/png;base64,iVBORw0KGgo=")).toBe(false);
-    expect(
-      validateMenuPhotoData(`data:image/webp;base64,${"A".repeat(70_000)}`),
-    ).toBe(false);
+    expect(validateMenuPhotoData(`data:image/webp;base64,${"A".repeat(70_000)}`)).toBe(false);
   });
 });

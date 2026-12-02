@@ -7,6 +7,9 @@ export default async ({ test, send, assert, randomUUID, world }) => {
     await send(w.op("shift.open", { id: shift, opening: 100000 }));
     // 5 MB of free text under an unknown key rides along: the server ignores it, the size cap does not.
     await send(w.op("shift.cash", { shiftId: shift, amount: 1000, reason: "uji", extra: "x".repeat(3_000_000) }));
-    await assert.rejects(send(w.op("shift.cash", { shiftId: shift, amount: 1000, reason: "uji", extra: "x".repeat(70_000_000) })), (e) => e.code === "P0001" && /Operation too large/.test(e.message));
+    await assert.rejects(
+      send(w.op("shift.cash", { shiftId: shift, amount: 1000, reason: "uji", extra: "x".repeat(70_000_000) })),
+      (e) => e.code === "P0001" && /Operation too large/.test(e.message),
+    );
   });
 };

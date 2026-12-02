@@ -3,7 +3,10 @@ import type { MenuItem } from "../domain/types";
 const INPUT_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 // An item without a photo gets the picture for its type: a bowl for food, a glass for drinks, fries for snacks.
 export const menuPicture = (m: Pick<MenuItem, "photo" | "type" | "category">) =>
-  m.photo || { food: "/menu-placeholder.svg", beverage: "/menu-placeholder-drink.svg", snack: "/menu-placeholder-snack.svg" }[menuType(m)];
+  m.photo ||
+  { food: "/menu-placeholder.svg", beverage: "/menu-placeholder-drink.svg", snack: "/menu-placeholder-snack.svg" }[
+    menuType(m)
+  ];
 const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
 const MAX_DATA_URL_LENGTH = 70_000;
 
@@ -12,7 +15,8 @@ export function validateMenuPhotoData(value: string | undefined): boolean {
   // A compressed WebP (or, from WebKit, JPEG) taken on the device, or a hotlinked Unsplash photo (demo catalogue, stock pictures).
   return (
     value.length <= MAX_DATA_URL_LENGTH &&
-    (/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(value) || /^https:\/\/images\.unsplash\.com\/[\w\-./?=&%]+$/.test(value))
+    (/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(value) ||
+      /^https:\/\/images\.unsplash\.com\/[\w\-./?=&%]+$/.test(value))
   );
 }
 
@@ -32,20 +36,15 @@ async function compressImage(file: File, maxSide: number, background?: string): 
   // A JPEG has no transparency: on WebKit the logo is flattened on white, which is what the receipt is anyway.
   if (!background && !canWebp()) background = "#ffffff";
   if (!INPUT_TYPES.has(file.type)) {
-    throw new Error(
-      "Gunakan foto JPG, PNG, atau WebP. Ubah foto HEIC di galeri terlebih dahulu.",
-    );
+    throw new Error("Gunakan foto JPG, PNG, atau WebP. Ubah foto HEIC di galeri terlebih dahulu.");
   }
-  if (file.size > MAX_SOURCE_BYTES)
-    throw new Error("Foto maksimal 10 MB sebelum diperkecil.");
+  if (file.size > MAX_SOURCE_BYTES) throw new Error("Foto maksimal 10 MB sebelum diperkecil.");
 
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   } catch {
-    throw new Error(
-      "Foto tidak dapat dibaca oleh browser ini. Coba JPG, PNG, atau WebP lain.",
-    );
+    throw new Error("Foto tidak dapat dibaca oleh browser ini. Coba JPG, PNG, atau WebP lain.");
   }
 
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
@@ -70,7 +69,5 @@ async function compressImage(file: File, maxSide: number, background?: string): 
     const output = canvasToDataUrl(canvas, quality);
     if (validateMenuPhotoData(output)) return output;
   }
-  throw new Error(
-    "Foto masih terlalu besar setelah diperkecil. Pilih foto dengan detail lebih sederhana.",
-  );
+  throw new Error("Foto masih terlalu besar setelah diperkecil. Pilih foto dengan detail lebih sederhana.");
 }

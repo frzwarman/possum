@@ -25,7 +25,12 @@ export default function Transfers() {
   if (!can(user.role, "documents")) return <Navigate to="/pos" />;
   const item = (id: string) => stockItems.find((s) => s.id === id);
   const incoming = transfers.filter((t) => t.to === user.restaurantId);
-  const shown = tab === "incoming" ? incoming.filter((t) => t.status === "sent") : tab === "outgoing" ? transfers.filter((t) => t.from === user.restaurantId) : transfers;
+  const shown =
+    tab === "incoming"
+      ? incoming.filter((t) => t.status === "sent")
+      : tab === "outgoing"
+        ? transfers.filter((t) => t.from === user.restaurantId)
+        : transfers;
   function addLine() {
     const s = item(line.stockId);
     if (!draft || !s) return;
@@ -42,7 +47,11 @@ export default function Transfers() {
     try {
       const lines = receiving.t.lines.map((l, i) => {
         const amount = receiving.rows[i].amount.trim();
-        return { stockId: l.stockId, target: receiving.rows[i].target, qty: amount === "" || amount === "0" ? 0 : convert(amount, l.unit, l.unit) };
+        return {
+          stockId: l.stockId,
+          target: receiving.rows[i].target,
+          qty: amount === "" || amount === "0" ? 0 : convert(amount, l.unit, l.unit),
+        };
       });
       void act(async () => {
         await commands.receiveTransfer(receiving.t.id, lines);
@@ -61,21 +70,34 @@ export default function Transfers() {
           <p className="muted">Kirim bahan ke outlet lain dan terima kiriman dari mereka.</p>
         </div>
         <div className="button-row">
-          <Button variant="secondary" aria-label="Muat ulang transfer" disabled={busy} onClick={() => act(() => commands.refreshTransfers(), "Daftar transfer diperbarui")}>
+          <Button
+            variant="secondary"
+            aria-label="Muat ulang transfer"
+            disabled={busy}
+            onClick={() => act(() => commands.refreshTransfers(), "Daftar transfer diperbarui")}
+          >
             <RefreshCw size={16} />
           </Button>
-          <Button disabled={!outlets.length} onClick={() => setDraft({ to: outlets[0]?.id ?? "", lines: [], note: "" })}>
+          <Button
+            disabled={!outlets.length}
+            onClick={() => setDraft({ to: outlets[0]?.id ?? "", lines: [], note: "" })}
+          >
             <Plus size={17} /> Kirim transfer
           </Button>
         </div>
       </div>
       {!outlets.length && (
         <p className="callout">
-          Belum ada outlet lain yang terhubung. Pemilik menghubungkan outlet dari terminal: <code>pnpm staff link-outlets {user.restaurantId} &lt;id-outlet-lain&gt;</code>
+          Belum ada outlet lain yang terhubung. Pemilik menghubungkan outlet dari terminal:{" "}
+          <code>pnpm staff link-outlets {user.restaurantId} &lt;id-outlet-lain&gt;</code>
         </p>
       )}
       <div className="category-tabs">
-        {[["incoming", `Masuk (${incoming.filter((t) => t.status === "sent").length})`], ["outgoing", "Keluar"], ["all", "Semua"]].map(([id, label]) => (
+        {[
+          ["incoming", `Masuk (${incoming.filter((t) => t.status === "sent").length})`],
+          ["outgoing", "Keluar"],
+          ["all", "Semua"],
+        ].map(([id, label]) => (
           <button key={id} className={tab === id ? "active" : ""} aria-pressed={tab === id} onClick={() => setTab(id)}>
             {label}
           </button>
@@ -114,7 +136,10 @@ export default function Transfers() {
                   onClick={() =>
                     setReceiving({
                       t,
-                      rows: t.lines.map((l) => ({ target: item(l.stockId)?.unit === l.unit ? l.stockId : "", amount: String(l.qty / 1000) })),
+                      rows: t.lines.map((l) => ({
+                        target: item(l.stockId)?.unit === l.unit ? l.stockId : "",
+                        amount: String(l.qty / 1000),
+                      })),
                     })
                   }
                 >
@@ -147,13 +172,22 @@ export default function Transfers() {
       <Dialog open={Boolean(draft)} onOpenChange={() => setDraft(undefined)} title="Kirim transfer">
         {draft && (
           <>
-            <Select label="Outlet tujuan" value={draft.to} onChange={(v) => setDraft({ ...draft, to: v })} options={outlets.map((o) => ({ value: o.id, label: o.name }))} />
+            <Select
+              label="Outlet tujuan"
+              value={draft.to}
+              onChange={(v) => setDraft({ ...draft, to: v })}
+              options={outlets.map((o) => ({ value: o.id, label: o.name }))}
+            />
             {draft.lines.map((l) => (
               <div className="bill-row" key={l.stockId}>
                 <span>
                   {item(l.stockId)?.name} {quantity(l.qty)} {item(l.stockId)?.unit}
                 </span>
-                <button className="text-button" aria-label={`Hapus ${item(l.stockId)?.name}`} onClick={() => setDraft({ ...draft, lines: draft.lines.filter((x) => x.stockId !== l.stockId) })}>
+                <button
+                  className="text-button"
+                  aria-label={`Hapus ${item(l.stockId)?.name}`}
+                  onClick={() => setDraft({ ...draft, lines: draft.lines.filter((x) => x.stockId !== l.stockId) })}
+                >
                   <Trash2 size={15} />
                 </button>
               </div>
@@ -163,11 +197,19 @@ export default function Transfers() {
                 label="Bahan"
                 value={line.stockId}
                 onChange={(v) => setLine({ ...line, stockId: v, unit: item(v)?.unit ?? "" })}
-                options={[{ value: "", label: "Pilih bahan" }, ...stockItems.map((s) => ({ value: s.id, label: `${s.name} (${s.unit})` }))]}
+                options={[
+                  { value: "", label: "Pilih bahan" },
+                  ...stockItems.map((s) => ({ value: s.id, label: `${s.name} (${s.unit})` })),
+                ]}
               />
               <label>
                 Jumlah ({item(line.stockId)?.unit ?? "satuan dasar"})
-                <input inputMode="decimal" value={line.amount} onChange={(e) => setLine({ ...line, amount: e.target.value })} placeholder="0" />
+                <input
+                  inputMode="decimal"
+                  value={line.amount}
+                  onChange={(e) => setLine({ ...line, amount: e.target.value })}
+                  placeholder="0"
+                />
               </label>
             </div>
             <Button variant="secondary" disabled={!line.stockId || !line.amount} onClick={addLine}>
@@ -175,7 +217,11 @@ export default function Transfers() {
             </Button>
             <label className="mt">
               Catatan (opsional)
-              <input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="Contoh: dibawa kurir pagi" />
+              <input
+                value={draft.note}
+                onChange={(e) => setDraft({ ...draft, note: e.target.value })}
+                placeholder="Contoh: dibawa kurir pagi"
+              />
             </label>
             <Button
               className="full"
@@ -183,7 +229,11 @@ export default function Transfers() {
               disabled={busy || !draft.to || !draft.lines.length}
               onClick={() =>
                 act(async () => {
-                  await commands.sendTransfer(outlets.find((o) => o.id === draft.to)!, draft.lines, draft.note);
+                  await commands.sendTransfer(
+                    outlets.find((o) => o.id === draft.to)!,
+                    draft.lines,
+                    draft.note,
+                  );
                   setDraft(undefined);
                   setTab("outgoing");
                 }, "Transfer dikirim; stok outlet ini berkurang")
@@ -194,24 +244,45 @@ export default function Transfers() {
           </>
         )}
       </Dialog>
-      <Dialog open={Boolean(receiving)} onOpenChange={() => setReceiving(undefined)} title="Terima transfer" description={receiving && `${receiving.t.number} dari ${receiving.t.fromName}`}>
+      <Dialog
+        open={Boolean(receiving)}
+        onOpenChange={() => setReceiving(undefined)}
+        title="Terima transfer"
+        description={receiving && `${receiving.t.number} dari ${receiving.t.fromName}`}
+      >
         {receiving && (
           <>
-            <p className="small muted">Pilih bahan di outlet ini untuk setiap baris dan isi yang benar-benar datang; 0 = hilang di jalan; tidak boleh melebihi yang dikirim.</p>
+            <p className="small muted">
+              Pilih bahan di outlet ini untuk setiap baris dan isi yang benar-benar datang; 0 = hilang di jalan; tidak
+              boleh melebihi yang dikirim.
+            </p>
             {receiving.t.lines.map((l, i) => (
               <div className="form-grid" key={l.stockId}>
                 <Select
                   label={`${l.name} (${l.unit}) masuk ke`}
                   value={receiving.rows[i].target}
-                  onChange={(v) => setReceiving({ ...receiving, rows: receiving.rows.map((r, j) => (j === i ? { ...r, target: v } : r)) })}
-                  options={[{ value: "", label: "Pilih bahan" }, ...stockItems.filter((s) => s.unit === l.unit).map((s) => ({ value: s.id, label: s.name }))]}
+                  onChange={(v) =>
+                    setReceiving({
+                      ...receiving,
+                      rows: receiving.rows.map((r, j) => (j === i ? { ...r, target: v } : r)),
+                    })
+                  }
+                  options={[
+                    { value: "", label: "Pilih bahan" },
+                    ...stockItems.filter((s) => s.unit === l.unit).map((s) => ({ value: s.id, label: s.name })),
+                  ]}
                 />
                 <label>
                   Diterima ({l.unit})
                   <input
                     inputMode="decimal"
                     value={receiving.rows[i].amount}
-                    onChange={(e) => setReceiving({ ...receiving, rows: receiving.rows.map((r, j) => (j === i ? { ...r, amount: e.target.value } : r)) })}
+                    onChange={(e) =>
+                      setReceiving({
+                        ...receiving,
+                        rows: receiving.rows.map((r, j) => (j === i ? { ...r, amount: e.target.value } : r)),
+                      })
+                    }
                   />
                 </label>
               </div>
@@ -222,7 +293,12 @@ export default function Transfers() {
           </>
         )}
       </Dialog>
-      <Dialog open={Boolean(cancelling)} onOpenChange={() => setCancelling(undefined)} title="Batalkan transfer" description="Bahan kembali ke stok outlet ini.">
+      <Dialog
+        open={Boolean(cancelling)}
+        onOpenChange={() => setCancelling(undefined)}
+        title="Batalkan transfer"
+        description="Bahan kembali ke stok outlet ini."
+      >
         <label>
           Alasan wajib
           <textarea value={reason} onChange={(e) => setReason(e.target.value)} />

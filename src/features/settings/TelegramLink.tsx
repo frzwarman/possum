@@ -47,11 +47,18 @@ export function TelegramLink() {
         description="Terima permintaan persetujuan, laporan pukul 07.00 dan peringatan selisih kas di Telegram."
       >
         {linked === undefined ? (
-          <p className="muted"><Spinner label="Memeriksa…" /></p>
+          <p className="muted">
+            <Spinner label="Memeriksa…" />
+          </p>
         ) : linked ? (
           <>
             <p className="callout">Akun Anda sudah terhubung ke @{telegramBot}.</p>
-            <Button variant="secondary" className="full" loading={busy} onClick={() => run(async () => (await commands.telegramUnlink(), setLinked(false)))}>
+            <Button
+              variant="secondary"
+              className="full"
+              loading={busy}
+              onClick={() => run(async () => (await commands.telegramUnlink(), setLinked(false)))}
+            >
               Putuskan
             </Button>
           </>
@@ -68,7 +75,11 @@ export function TelegramLink() {
             </Button>
           </>
         ) : (
-          <Button className="full" loading={busy} onClick={() => run(async () => setLink(await commands.telegramLink()))}>
+          <Button
+            className="full"
+            loading={busy}
+            onClick={() => run(async () => setLink(await commands.telegramLink()))}
+          >
             Hubungkan
           </Button>
         )}

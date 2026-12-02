@@ -1,0 +1,14 @@
+node_modules
+dist
+.wrangler
+test-results
+playwright-report
+pnpm-lock.yaml
+tsconfig.tsbuildinfo
+supabase
+docs
+public
+mobile
+twa
+*.md
+src/lib/database.types.ts

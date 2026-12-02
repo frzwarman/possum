@@ -53,96 +53,143 @@
  *     { settings: { ...stack.settings, stationTablets: false } })`, then pay with `pay(page)`.
  * See ./supabase.ts for what is emulated and how faithfully.
  */
-import type { Page, BrowserContext } from '@playwright/test'
-import { test as base, expect, cart } from '../meja'
-import { Stack, type Seeded, type SeedOptions } from './supabase'
-import { roles } from '../../../src/domain/permissions'
-import type { Role } from '../../../src/domain/types'
-export { Stack, StackError, SUPABASE_URL, ANON_KEY, type Person, type Seeded, type SeedOptions, type Call, type Failure } from './supabase'
-export { expect, prints, openShift, addItem, cart, sell, go, drawer, balance, manualDiscount } from '../meja'
+import type { Page, BrowserContext } from "@playwright/test";
+import { test as base, expect, cart } from "../meja";
+import { Stack, type Seeded, type SeedOptions } from "./supabase";
+import { roles } from "../../../src/domain/permissions";
+import type { Role } from "../../../src/domain/types";
+export {
+  Stack,
+  StackError,
+  SUPABASE_URL,
+  ANON_KEY,
+  type Person,
+  type Seeded,
+  type SeedOptions,
+  type Call,
+  type Failure,
+} from "./supabase";
+export { expect, prints, openShift, addItem, cart, sell, go, drawer, balance, manualDiscount } from "../meja";
 
-export const test = base.extend<{ stack: Stack }, { stackSeed: 'ziggy' | 'corpus' | 'empty'; stackTemplate: { dump: Blob; seeded?: Seeded } }>({
+export const test = base.extend<
+  { stack: Stack },
+  { stackSeed: "ziggy" | "corpus" | "empty"; stackTemplate: { dump: Blob; seeded?: Seeded } }
+>({
   // A worker option: test.use({ stackSeed: 'corpus' }) at a file's top level runs that file in workers built for it.
-  stackSeed: ['ziggy', { option: true, scope: 'worker' }],
+  stackSeed: ["ziggy", { option: true, scope: "worker" }],
   // Migrations and the seed once per worker; every test gets a clone.
-  stackTemplate: [async ({ stackSeed }, use) => {
-    const migrated = await Stack.template()
-    if (stackSeed === 'empty') return use({ dump: migrated })
-    const first = await Stack.create(migrated), seeded = await first.seed(stackSeed === 'corpus' ? await corpus() : {}), dump = await first.dump()
-    await first.close()
-    await use({ dump, seeded })
-  }, { scope: 'worker', timeout: 180_000 }],
+  stackTemplate: [
+    async ({ stackSeed }, use) => {
+      const migrated = await Stack.template();
+      if (stackSeed === "empty") return use({ dump: migrated });
+      const first = await Stack.create(migrated),
+        seeded = await first.seed(stackSeed === "corpus" ? await corpus() : {}),
+        dump = await first.dump();
+      await first.close();
+      await use({ dump, seeded });
+    },
+    { scope: "worker", timeout: 180_000 },
+  ],
   stack: async ({ context, browser, stackTemplate }, use) => {
-    const stack = await Stack.create(stackTemplate.dump)
-    if (stackTemplate.seeded) Object.assign(stack, stackTemplate.seeded)
-    stack.browser = browser
-    await stack.attach(context)
-    await use(stack)
-    await stack.close()
+    const stack = await Stack.create(stackTemplate.dump);
+    if (stackTemplate.seeded) Object.assign(stack, stackTemplate.seeded);
+    stack.browser = browser;
+    await stack.attach(context);
+    await use(stack);
+    await stack.close();
   },
-})
+});
 // tests/corpus (the realistic Ziggy catalog, built by another QA pass): its settings (PB1 10%, service 5%, no station
 // tablets, three EDCs, packaging, saved discounts), ~250 bahan and ~100 menus, and its staff names on the role holders
 // (the other staff in stack.extra). Imported only when asked for, so the default seed never depends on it.
 async function corpus(): Promise<SeedOptions> {
-  const c = await import('../../corpus/catalog')
-  const day = (d: number) => new Date(Date.now() + 3 * 3600_000 + d * 86_400_000).toISOString().slice(0, 10) // Jakarta business day: UTC+7, turns at 04:00
-  const holder = (role: Role) => c.ZIGGY_STAFF.find(p => p.role === role)
+  const c = await import("../../corpus/catalog");
+  const day = (d: number) => new Date(Date.now() + 3 * 3600_000 + d * 86_400_000).toISOString().slice(0, 10); // Jakarta business day: UTC+7, turns at 04:00
+  const holder = (role: Role) => c.ZIGGY_STAFF.find((p) => p.role === role);
   return {
-    name: 'Ziggy Lounge', settings: c.settings('Ziggy Lounge', day(0), [day(-1), day(30)]), menu: c.menu(), stock: c.stock(),
-    people: Object.fromEntries(roles.flatMap(r => holder(r) ? [[r, { name: holder(r)!.name }]] : [])),
-    extra: c.ZIGGY_STAFF.filter(p => holder(p.role) !== p).map((p, i) => ({ role: p.role, name: p.name, email: `${p.key}@ziggy-lounge.test`, password: String(620_000 + 1111 * i) })),
-  }
+    name: "Ziggy Lounge",
+    settings: c.settings("Ziggy Lounge", day(0), [day(-1), day(30)]),
+    menu: c.menu(),
+    stock: c.stock(),
+    people: Object.fromEntries(roles.flatMap((r) => (holder(r) ? [[r, { name: holder(r)!.name }]] : []))),
+    extra: c.ZIGGY_STAFF.filter((p) => holder(p.role) !== p).map((p, i) => ({
+      role: p.role,
+      name: p.name,
+      email: `${p.key}@ziggy-lounge.test`,
+      password: String(620_000 + 1111 * i),
+    })),
+  };
 }
 
 /** Signs in on '/' with e-mail and password (what an owner does on a new device) and waits for the app shell. */
 export async function signIn(page: Page, who: { email: string; password: string }) {
-  if (!/^https?:/.test(page.url()) || new URL(page.url()).pathname !== '/') await page.goto('/')
-  const email = page.getByLabel('Email staf'), other = page.getByRole('button', { name: /Masuk dengan email/ })
-  await expect(email.or(other)).toBeVisible()
+  if (!/^https?:/.test(page.url()) || new URL(page.url()).pathname !== "/") await page.goto("/");
+  const email = page.getByLabel("Email staf"),
+    other = page.getByRole("button", { name: /Masuk dengan email/ });
+  await expect(email.or(other)).toBeVisible();
   // A device that already knows the team opens on the name picker.
-  if (!await email.isVisible()) await other.click()
-  await email.fill(who.email)
-  await page.getByLabel('Kata sandi').fill(who.password)
-  await page.getByRole('button', { name: /Masuk ke restoran/ }).click()
-  await expect(page.locator('#main')).toBeVisible()
+  if (!(await email.isVisible())) await other.click();
+  await email.fill(who.email);
+  await page.getByLabel("Kata sandi").fill(who.password);
+  await page.getByRole("button", { name: /Masuk ke restoran/ }).click();
+  await expect(page.locator("#main")).toBeVisible();
 }
 
 /** The owner makes this device the main till from Tim & perangkat, as on the tablet; the page reloads as the till. */
 export async function makeTill(page: Page) {
-  await page.goto('/team')
-  await page.getByRole('button', { name: 'Jadikan perangkat ini kasir utama' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Pindahkan kasir utama ke sini' }).click()
-  await expect(page.locator('.device-row').getByText('Kasir utama', { exact: true })).toBeVisible()
+  await page.goto("/team");
+  await page.getByRole("button", { name: "Jadikan perangkat ini kasir utama" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Pindahkan kasir utama ke sini" }).click();
+  await expect(page.locator(".device-row").getByText("Kasir utama", { exact: true })).toBeVisible();
 }
 
 /** A cash payment of the cart where the store has no station tablets (the pilot): Bayar, then Catat pembayaran.
  *  Leaves the receipt dialog open, like sell() (which first sends the order to the stations). */
 export async function pay(page: Page, { tendered }: { tendered?: string } = {}) {
-  await cart(page).getByRole('button', { name: /^Bayar Rp/ }).click()
-  const dialog = page.getByRole('dialog', { name: 'Terima pembayaran' })
-  if (tendered) await dialog.getByLabel(/Uang diterima/).fill(tendered)
-  await dialog.getByRole('button', { name: /Catat pembayaran/ }).click()
-  await expect(page.getByRole('dialog', { name: 'Pembayaran tercatat' })).toBeVisible()
+  await cart(page)
+    .getByRole("button", { name: /^Bayar Rp/ })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Terima pembayaran" });
+  if (tendered) await dialog.getByLabel(/Uang diterima/).fill(tendered);
+  await dialog.getByRole("button", { name: /Catat pembayaran/ }).click();
+  await expect(page.getByRole("dialog", { name: "Pembayaran tercatat" })).toBeVisible();
 }
 
 /** Operations still on this device (pending or rejected), oldest first, read straight from its IndexedDB. */
 export function outbox(page: Page) {
   return page.evaluate(async () => {
-    const user = JSON.parse(localStorage.getItem('meja-identity') || 'null'); if (!user) return []
-    const name = `meja-${user.demo ? 'demo' : 'live'}-${user.restaurantId}-${user.id}-${user.deviceId}`
-    if (!(await indexedDB.databases()).some(d => d.name === name)) return []
-    const db = await new Promise<IDBDatabase>((ok, ko) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error) })
+    const user = JSON.parse(localStorage.getItem("meja-identity") || "null");
+    if (!user) return [];
+    const name = `meja-${user.demo ? "demo" : "live"}-${user.restaurantId}-${user.id}-${user.deviceId}`;
+    if (!(await indexedDB.databases()).some((d) => d.name === name)) return [];
+    const db = await new Promise<IDBDatabase>((ok, ko) => {
+      const r = indexedDB.open(name);
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => ko(r.error);
+    });
     try {
-      const all = await new Promise<{ id: string; kind: string; state: string; error?: string; occurredAt: string }[]>((ok, ko) => { const r = db.transaction('outbox').objectStore('outbox').getAll(); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error) })
-      return all.filter(o => o.state !== 'synced').sort((a, b) => a.occurredAt.localeCompare(b.occurredAt)).map(({ id, kind, state, error }) => ({ id, kind, state, error }))
-    } finally { db.close() }
-  })
+      const all = await new Promise<{ id: string; kind: string; state: string; error?: string; occurredAt: string }[]>(
+        (ok, ko) => {
+          const r = db.transaction("outbox").objectStore("outbox").getAll();
+          r.onsuccess = () => ok(r.result);
+          r.onerror = () => ko(r.error);
+        },
+      );
+      return all
+        .filter((o) => o.state !== "synced")
+        .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt))
+        .map(({ id, kind, state, error }) => ({ id, kind, state, error }));
+    } finally {
+      db.close();
+    }
+  });
 }
 
 /** Gives a context a known device id before the app first loads, so a test can pair it server-side:
  *  `const id = await useDevice(context); await stack.rpc(stack.users.owner, 'enroll_device', { device_id: id, mode: 'pos' })`. */
 export async function useDevice(context: BrowserContext, id: string = crypto.randomUUID()) {
-  await context.addInitScript(d => { if (!localStorage.getItem('meja-device')) localStorage.setItem('meja-device', d) }, id)
-  return id
+  await context.addInitScript((d) => {
+    if (!localStorage.getItem("meja-device")) localStorage.setItem("meja-device", d);
+  }, id);
+  return id;
 }

@@ -36,7 +36,11 @@ export function TelegramApproval({
         if (r.status === "approved") return done.current(r.approval);
         if (r.status !== "pending") {
           setAsked(undefined);
-          return setNote(r.status === "rejected" ? `Ditolak oleh ${r.by}.` : "Tidak dijawab dalam 5 menit. Minta lagi atau pakai PIN.");
+          return setNote(
+            r.status === "rejected"
+              ? `Ditolak oleh ${r.by}.`
+              : "Tidak dijawab dalam 5 menit. Minta lagi atau pakai PIN.",
+          );
         }
       } catch {
         // A dropped connection only delays the answer; keep checking until the request expires.
@@ -64,7 +68,13 @@ export function TelegramApproval({
   }
   return (
     <>
-      <Button variant="secondary" className="telegram-ask" loading={busy || Boolean(asked)} disabled={busy || Boolean(asked)} onClick={() => ask()}>
+      <Button
+        variant="secondary"
+        className="telegram-ask"
+        loading={busy || Boolean(asked)}
+        disabled={busy || Boolean(asked)}
+        onClick={() => ask()}
+      >
         <Send size={17} /> {asked ? `Menunggu jawaban di Telegram (${asked.sent} manajer)` : "Minta lewat Telegram"}
       </Button>
       {note && (

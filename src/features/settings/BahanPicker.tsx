@@ -6,7 +6,17 @@ import { rupiah } from "../../domain/calculate";
 // Figma "Recipe: search an ingredient" (Manager 4): type to find a bahan by its name or a nama lain, narrow the list
 // to an area or to Prep, see each one's unit and last purchase price, and pick it with the keyboard or a tap. A bahan
 // already in the recipe stays listed but can't be picked twice; one that doesn't exist yet is added from the list's foot.
-export function BahanPicker({ items, value, onChange, label = "Bahan", used = [], costs, onNew, inputRef, drop = "up" }: {
+export function BahanPicker({
+  items,
+  value,
+  onChange,
+  label = "Bahan",
+  used = [],
+  costs,
+  onNew,
+  inputRef,
+  drop = "up",
+}: {
   items: StockItem[];
   value: string;
   onChange: (id: string) => void;
@@ -40,19 +50,32 @@ export function BahanPicker({ items, value, onChange, label = "Bahan", used = []
   }, [value, picked?.name]);
   useEffect(() => {
     if (!open) return;
-    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
   }, [open]);
   const groupOf = (s: StockItem) => (s.production ? "Prep" : s.area || "");
-  const groups = useMemo(() => [...new Set(items.map(groupOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, "id")), [items]);
+  const groups = useMemo(
+    () => [...new Set(items.map(groupOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, "id")),
+    [items],
+  );
   const words = (picked && text === picked.name ? "" : text).toLowerCase().split(/\s+/).filter(Boolean);
   const hits = useMemo(
     () =>
       items
-        .filter((s) => (!group || groupOf(s) === group) && words.every((w) => [s.name, ...(s.aliases ?? [])].some((n) => n.toLowerCase().includes(w))))
+        .filter(
+          (s) =>
+            (!group || groupOf(s) === group) &&
+            words.every((w) => [s.name, ...(s.aliases ?? [])].some((n) => n.toLowerCase().includes(w))),
+        )
         // A name that starts with what was typed comes first ("sa" → Salt before Kecap asin).
-        .sort((a, b) => Number(!a.name.toLowerCase().startsWith(words[0] ?? "")) - Number(!b.name.toLowerCase().startsWith(words[0] ?? "")) || a.name.localeCompare(b.name, "id")),
+        .sort(
+          (a, b) =>
+            Number(!a.name.toLowerCase().startsWith(words[0] ?? "")) -
+              Number(!b.name.toLowerCase().startsWith(words[0] ?? "")) || a.name.localeCompare(b.name, "id"),
+        ),
     [items, group, words.join(" ")],
   );
   const taken = (s: StockItem) => used.includes(s.id);
@@ -67,17 +90,30 @@ export function BahanPicker({ items, value, onChange, label = "Bahan", used = []
     for (let i = active + step; i >= 0 && i < hits.length; i += step) if (!taken(hits[i])) return setActive(i);
   }
   function keys(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
-    else if (e.key === "Enter" && open) { e.preventDefault(); pick(hits[active]); }
-    else if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); }
-    else if (e.key === "Tab") setOpen(false);
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      move(1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      move(-1);
+    } else if (e.key === "Enter" && open) {
+      e.preventDefault();
+      pick(hits[active]);
+    } else if (e.key === "Escape" && open) {
+      e.stopPropagation();
+      setOpen(false);
+    } else if (e.key === "Tab") setOpen(false);
   }
-  useEffect(() => { if (open) document.getElementById(`${id}-opt-${active}`)?.scrollIntoView({ block: "nearest" }); }, [open, active, id]);
-  const price = (s: StockItem) => (costs?.has(s.id) ? `${rupiah(Math.round(costs.get(s.id)! * 1000))} / ${s.unit}` : "");
+  useEffect(() => {
+    if (open) document.getElementById(`${id}-opt-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [open, active, id]);
+  const price = (s: StockItem) =>
+    costs?.has(s.id) ? `${rupiah(Math.round(costs.get(s.id)! * 1000))} / ${s.unit}` : "";
   return (
     <div className="field bahan-picker" ref={box}>
-      <span className="field-label" id={`${id}-label`}>{label}</span>
+      <span className="field-label" id={`${id}-label`}>
+        {label}
+      </span>
       <div className="bahan-search">
         <Search size={16} aria-hidden />
         <input
@@ -108,13 +144,26 @@ export function BahanPicker({ items, value, onChange, label = "Bahan", used = []
           {groups.length > 0 && (
             <div className="bahan-chips" role="group" aria-label="Saring bahan">
               {["", ...groups].map((g) => (
-                <button key={g || "all"} type="button" aria-pressed={group === g} onPointerDown={(e) => e.preventDefault()} onClick={() => { setGroup(g); setActive(0); }}>
+                <button
+                  key={g || "all"}
+                  type="button"
+                  aria-pressed={group === g}
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setGroup(g);
+                    setActive(0);
+                  }}
+                >
                   {g || "Semua"}
                 </button>
               ))}
             </div>
           )}
-          <p className="bahan-count">{words.length ? `${hits.length} dari ${items.length} bahan cocok dengan "${text.trim()}"` : `${hits.length} bahan`}</p>
+          <p className="bahan-count">
+            {words.length
+              ? `${hits.length} dari ${items.length} bahan cocok dengan "${text.trim()}"`
+              : `${hits.length} bahan`}
+          </p>
           <ul className="bahan-list" id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`}>
             {hits.map((s, i) => (
               <li
@@ -138,7 +187,15 @@ export function BahanPicker({ items, value, onChange, label = "Bahan", used = []
           </ul>
           {!hits.length && <p className="bahan-empty">Tidak ada bahan yang cocok.</p>}
           {onNew && (
-            <button type="button" className="text-button bahan-new" onPointerDown={(e) => e.preventDefault()} onClick={() => { setOpen(false); onNew(picked ? "" : text.trim()); }}>
+            <button
+              type="button"
+              className="text-button bahan-new"
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setOpen(false);
+                onNew(picked ? "" : text.trim());
+              }}
+            >
               <Plus size={14} /> Belum ada? Tambah bahan baru
             </button>
           )}
