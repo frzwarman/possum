@@ -19,6 +19,7 @@ test('LB-08: on a phone a dropdown inside a dialog is the same full-width sheet 
 })
 test('LB-10: a dropdown low on the page opens where its options can be seen',async({page})=>{
  await page.setViewportSize({width:1280,height:720});await demo(page);await page.goto('/menu')
+ await page.getByLabel('Cari menu').fill('Ziggy Fried Rice') // the menu list is paged
  await page.getByRole('button',{name:'Hapus Ziggy Fried Rice'}).locator('xpath=..').getByRole('button',{name:'Edit'}).click()
  const last=page.getByRole('combobox',{name:'Jenis grup'}).last();await expect(last).toBeVisible()
  await last.evaluate(t=>t.scrollIntoView({block:'end'}));const box=(await last.boundingBox())!;await page.mouse.click(box.x+box.width/2,box.y+box.height/2)

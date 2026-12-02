@@ -184,6 +184,7 @@ test('F7: a sample product photo becomes a small WebP, or a JPEG where the brows
 
 test('F10: typing "fresh milk, susu cair" into a bahan\'s "Nama lain untuk pencarian" keeps two aliases', async ({ page }) => {
   await demoAs(page); await tab(page, 'Daftar bahan')
+  await page.getByLabel('Cari bahan').fill('Susu segar') // the list is paged
   await rowOf(page, 'Susu segar').getByRole('button', { name: 'Edit' }).click()
   const field = page.getByLabel('Nama lain untuk pencarian')
   await field.fill('')

@@ -876,3 +876,22 @@ label.slip-field{flex-direction:row;justify-self:end;width:auto}
 .needs-panel .need-row{align-items:flex-start}
 .needs-panel .need-row>span:nth-child(2){white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 .dialog-content.pay-dialog{min-height:min(580px,calc(100dvh - 32px))}
+
+/* Long lists as pages (Hari ini "Hampir habis", Stok): a search box on top, a "1–10 dari 277" line and the two page buttons below. */
+.paged-search{margin:0 0 12px;max-width:420px}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}
+.pager .button-row{display:flex;align-items:center;gap:8px}
+.pager-at{min-width:48px;text-align:center}
+
+/* Sidebar and page motion: pressing a menu item squeezes it a little, the item that becomes active pops (its pill and its
+   icon overshoot once, under 300 ms, transform only), and the page it opens rises in. Everything is off for reduced motion. */
+:root{--ease-pop:cubic-bezier(.34,1.56,.64,1);--ease-out-strong:cubic-bezier(.23,1,.32,1)}
+.nav-link,.bottom-nav a,.bottom-nav button{transition:transform 140ms var(--ease-out-strong),background-color 160ms ease,color 160ms ease}
+.nav-link:active,.bottom-nav a:active,.bottom-nav button:active{transform:scale(.95)}
+.nav-link.active{animation:nav-pill-pop 300ms var(--ease-out-strong)}
+.nav-link.active svg{animation:nav-icon-pop 340ms var(--ease-pop)}
+.page-content{animation:page-in 220ms var(--ease-out-strong) backwards}
+@keyframes nav-pill-pop{0%{transform:scale(.93)}55%{transform:scale(1.035)}100%{transform:scale(1)}}
+@keyframes nav-icon-pop{0%{transform:scale(.6) rotate(-14deg)}60%{transform:scale(1.28) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes page-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.nav-link,.nav-link.active,.nav-link.active svg,.page-content{animation:none}.nav-link,.bottom-nav a,.bottom-nav button{transition:background-color 160ms ease,color 160ms ease}.nav-link:active,.bottom-nav a:active,.bottom-nav button:active{transform:none}}

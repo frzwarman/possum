@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/button'
 import { Money } from '../../components/ui/money'
 import { Select } from '../../components/ui/select'
 import { Dialog } from '../../components/ui/dialog'
+import { Paged } from '../../components/ui/paged'
 import { convert,daysLeft,expiring,prepList,quantity,rupiah,sanity,search,usagePerDay,when } from '../../domain/calculate'
 import { compressMenuPhoto } from '../../lib/menu-photo'
 import type { Movement,StockItem } from '../../domain/types'
@@ -122,7 +123,7 @@ export default function Inventory(){
    <article className="metric"><span><Package size={16}/> Hampir habis</span><strong>{lowOnly.length}</strong><small>{short.filter(x=>balance(x.s.id)>0).map(x=>x.s.name).join(', ')||'Tidak ada yang di bawah par'}</small></article>
    <article className="metric"><span><Check size={16}/> Aman</span><strong>{stockItems.length-out.length-lowOnly.length}</strong><small>bahan aman</small></article>
    <article className="panel stock-short"><div className="panel-heading"><h2>Habis dan hampir habis</h2></div>
-    {short.length?<div className="table-scroll"><table className="data-table plain-table"><thead><tr><th>Bahan</th><th>Area</th><th>Sisa</th><th>Habis</th></tr></thead><tbody>{short.map(({s,d})=>{const [tone,label]=runsOut(s,d);return <tr key={s.id} onClick={()=>show(s)}><td><button type="button" className="stock-open" onClick={e=>{e.stopPropagation();show(s)}}>{s.name}</button></td><td className="muted">{s.area||'-'}</td><td className="muted">{amount(balance(s.id),s.unit)}</td><td><span className={`dot-chip ${tone}`}>{label}</span></td></tr>})}</tbody></table></div>:<p className="muted">Semua bahan di atas par.</p>}
+    {short.length?<Paged items={short} match={(x,q)=>search([x.s],q).length>0} label="Cari bahan yang habis" placeholder="Cari bahan">{rows=><div className="table-scroll"><table className="data-table plain-table"><thead><tr><th>Bahan</th><th>Area</th><th>Sisa</th><th>Habis</th></tr></thead><tbody>{rows.map(({s,d})=>{const [tone,label]=runsOut(s,d);return <tr key={s.id} onClick={()=>show(s)}><td><button type="button" className="stock-open" onClick={e=>{e.stopPropagation();show(s)}}>{s.name}</button></td><td className="muted">{s.area||'-'}</td><td className="muted">{amount(balance(s.id),s.unit)}</td><td><span className={`dot-chip ${tone}`}>{label}</span></td></tr>})}</tbody></table></div>}</Paged>:<p className="muted">Semua bahan di atas par.</p>}
    </article>
    <aside className="stock-side">
     {can(user.role,'counts')&&<article className="cta-card"><ClipboardList/><h2>{shift&&!counted?'Hitung sebelum tutup':counted?'Stok sudah dihitung':'Hitung per area'}</h2><p>{shift&&!counted?`${stockItems.length} bahan. Sif ditutup setelah hitungan ini, sekitar ${Math.max(5,Math.round(stockItems.length*.75))} menit.`:counted?`Hitungan terkirim ${clock(counted)}. Sif bisa ditutup.`:'Hitung buta: angka sistem tersembunyi sampai selesai.'}</p><Link to="/counts" className="cta-button">Hitung stok</Link></article>}
@@ -135,11 +136,11 @@ export default function Inventory(){
   <div className="section-label stock-all-head"><h2>Semua bahan</h2><span>{stockItems.length} bahan, nilai stok {rupiah(stockItems.reduce((n,s)=>n+Math.max(0,balance(s.id))*(costs.get(s.id)??0),0))}</span></div>
   <div className="filter-row"><div className="search-box compact"><Search size={16}/><input ref={find} aria-label="Cari bahan" placeholder="Cari bahan atau nama lainnya" value={query} onChange={e=>setQuery(e.target.value)}/></div><div className="button-row"><Select ariaLabel="Area simpan" value={area} onChange={setArea} options={[{value:'',label:'Semua area'},...areas.map(a=>({value:a,label:a}))]}/><label className="inline-check"><input type="checkbox" checked={low} onChange={e=>setLow(e.target.checked)}/> Di bawah par saja</label></div></div>
   <p className="small muted stock-note"><AlertTriangle size={14}/> Stok resep adalah perkiraan pemakaian; hitung fisik mencocokkannya. Stok negatif tetap ditampilkan agar penjualan tidak hilang.</p>
-  <div className="stock-list">{shown.map(s=><article className="stock-row" key={s.id}><span className="stock-icon">{s.photo?<img src={s.photo} alt="" loading="lazy"/>:<Package size={21}/>}</span>
+  <Paged items={shown} size={20} resetKey={`${query}|${area}|${low}`}>{rows=><div className="stock-list">{rows.map(s=><article className="stock-row" key={s.id}><span className="stock-icon">{s.photo?<img src={s.photo} alt="" loading="lazy"/>:<Package size={21}/>}</span>
    <div className="stock-name"><h3><button type="button" className="stock-open" onClick={()=>show(s)}>{s.name}</button></h3><p className="small muted">Par {quantity(s.threshold)} {s.unit}{s.area?` · ${s.area}`:''}{s.packs?.length?` · 1 ${s.packs[0].name} = ${quantity(s.packs[0].qty)} ${s.unit}`:''}{costs.has(s.id)?` · ${rupiah(Math.round(costs.get(s.id)!*1000))}/${s.unit}`:''}</p></div>
    <div className="stock-quantity"><strong>{quantity(balance(s.id))}</strong><span>{s.unit}</span>{balance(s.id)<=s.threshold&&<span className="badge badge-warning">{balance(s.id)<0?'Selisih stok':pace(s)===Infinity?'Di bawah par':`Di bawah par · ±${pace(s)} hari lagi`}</span>}</div>
    <div className="button-row"><Button variant="ghost" size="icon" aria-label={`Riwayat ${s.name}`} onClick={()=>show(s)}><History size={19}/></Button><Button variant="secondary" onClick={()=>open(s)}><Plus size={17}/><span>Catat stok</span></Button></div>
-  </article>)}</div>
+  </article>)}</div>}</Paged>
   {!stockItems.length&&<div className="empty-state"><Package size={40}/><h2>Mulai dari bahan yang sering dipakai</h2><p>Tambahkan bahan melalui Lainnya → Daftar bahan, atau impor CSV.</p></div>}
   {record}
  </section>

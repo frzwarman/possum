@@ -3,8 +3,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, Navigate } from '@tanstack/react-router'
 import { Bell, ChartColumn, Percent, Trash2, CircleAlert, Milk, Ban, Scale, ChefHat, Clock, ArrowRight, ClipboardList } from 'lucide-react'
 import { useApp, useMovements } from '../../app/context'
-import { businessDay, countsDue, daysLeft, expiring, isSale, itemStation, niceStep, quantity, refundOf, rupiah, usagePerDay, when } from '../../domain/calculate'
+import { businessDay, countsDue, daysLeft, expiring, isSale, itemStation, niceStep, quantity, search, refundOf, rupiah, usagePerDay, when } from '../../domain/calculate'
 import { can } from '../../domain/permissions'
+import { Paged } from '../../components/ui/paged'
 import type { ReactNode } from 'react'
 // Figma M1 "Today": three numbers, sales by hour, what needs the manager, what runs low; on the right the count that
 // is due, the compliment budget and who is on shift. Every line links to where it is fixed.
@@ -90,7 +91,7 @@ export default function Today(){
      </article>
     </div>
     <article className="panel"><div className="panel-heading"><h2>Hampir habis</h2>{can(user.role,'documents')&&<Link to="/purchases" className="dark-button">Pesan stok</Link>}</div>
-     {low.length?<div className="table-scroll"><table className="data-table plain-table"><thead><tr><th>Bahan</th><th>Area</th><th>Sisa</th><th>Habis</th></tr></thead><tbody>{low.map(l=>{const [tone,label]=runsOut(l.out,l.days);return <tr key={l.item.id}><td><strong>{l.item.name}</strong></td><td className="muted">{l.item.area||'-'}</td><td className="muted">{quantity(balance(l.item.id))} {l.item.unit}</td><td><span className={`dot-chip ${tone}`}>{label}</span></td></tr>})}</tbody></table></div>:<p className="muted">Semua bahan di atas par.</p>}
+     {low.length?<Paged items={low} match={(l,q)=>search([l.item],q).length>0} label="Cari bahan yang hampir habis" placeholder="Cari bahan">{rows=><div className="table-scroll"><table className="data-table plain-table"><thead><tr><th>Bahan</th><th>Area</th><th>Sisa</th><th>Habis</th></tr></thead><tbody>{rows.map(l=>{const [tone,label]=runsOut(l.out,l.days);return <tr key={l.item.id}><td><strong>{l.item.name}</strong></td><td className="muted">{l.item.area||'-'}</td><td className="muted">{quantity(balance(l.item.id))} {l.item.unit}</td><td><span className={`dot-chip ${tone}`}>{label}</span></td></tr>})}</tbody></table></div>}</Paged>:<p className="muted">Semua bahan di atas par.</p>}
     </article>
    </div>
    <aside className="today-side">

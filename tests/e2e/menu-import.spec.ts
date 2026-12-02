@@ -12,6 +12,8 @@ test('a CSV import with photos can be removed again, except an item that was sol
   await page.getByRole('button', { name: 'Konfirmasi impor 5 baris' }).click()
   await page.getByRole('button', { name: 'Menu & resep' }).click()
   const row = (name: string) => page.locator('.admin-row').filter({ hasText: name })
+  // The list is paged (10 a page): the search box finds the test items wherever they sit.
+  await page.getByLabel('Cari menu').fill('TEST')
   await expect(page.locator('.admin-row').filter({ hasText: 'TEST ' })).toHaveCount(5)
   // A photo for one item, from the matching file.
   await row('TEST Matcha Latte Dingin').getByRole('button', { name: 'Edit' }).click()
@@ -32,6 +34,7 @@ test('a CSV import with photos can be removed again, except an item that was sol
   await page.getByRole('dialog', { name: 'Tutup sif' }).getByRole('button', { name: 'Konfirmasi tutup sif' }).click()
   await go(page, 'Lainnya')
   await page.getByRole('button', { name: 'Menu & resep' }).click()
+  await page.getByLabel('Cari menu').fill('TEST')
   await expect(row('TEST Kentang Truffle').getByRole('button', { name: 'Hapus TEST Kentang Truffle' })).toBeDisabled()
   for (const name of ['TEST Es Kopi Susu Aren', 'TEST Matcha Latte Dingin', 'TEST Nasi Ayam Sambal Matah', 'TEST Roti Bakar Cokelat Keju']) {
     await row(name).getByRole('button', { name: `Hapus ${name}` }).click()
@@ -93,9 +96,11 @@ test("the owner's market list becomes bahan and a COGS tab becomes menus with re
 
   await page.getByRole('button', { name: 'Menu & resep' }).click()
   const row = (name: string) => page.locator('.admin-row').filter({ has: page.locator('strong', { hasText: new RegExp(`^${name.replace(/[()]/g, '\\$&')}$`) }) })
+  await page.getByLabel('Cari menu').fill('Americano')
   await expect(row('Americano')).toContainText('COFFEE')
   await expect(row('Americano')).not.toContainText('Belum ada resep')
   // Milk and Steam Milk both went to Fresh Milk: one recipe line of 112,5 + 20 ml.
+  await page.getByLabel('Cari menu').fill('Milkshake')
   await row('Chocolate (Milkshake)').getByRole('button', { name: 'Edit' }).click()
   await expect(page.getByRole('region', { name: 'Edit menu' }).locator('tr').filter({ hasText: 'Fresh Milk Diary 1L' })).toContainText('132,5 ml')
   await page.getByRole('region', { name: 'Edit menu' }).getByRole('button', { name: 'Buang perubahan' }).click()
@@ -111,6 +116,7 @@ test("the owner's market list becomes bahan and a COGS tab becomes menus with re
   await page.getByRole('button', { name: 'Konfirmasi impor 4 baris' }).click()
   await expect(page.getByText(/Impor tersimpan/)).toBeVisible()
   await page.getByRole('button', { name: 'Menu & resep' }).click()
+  await page.getByLabel('Cari menu').fill('Vegan Latte')
   await row('Vegan Latte').getByRole('button', { name: 'Edit' }).click()
   await expect(page.getByRole('region', { name: 'Edit menu' }).locator('tr').filter({ hasText: 'Palm Sugar' })).toContainText('15 g')
 })

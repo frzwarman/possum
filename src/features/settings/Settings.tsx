@@ -29,6 +29,7 @@ import { useApp, logout, signOutBlockers } from "../../app/context";
 import { Button } from "../../components/ui/button";
 import { Money } from "../../components/ui/money";
 import { Select } from "../../components/ui/select";
+import { Paged } from "../../components/ui/paged";
 import { SkeletonRows } from "../../components/ui/loading";
 import { Dialog } from "../../components/ui/dialog";
 import { csv, download, exportData, jsonParts, uid } from "../../lib/db";
@@ -1165,7 +1166,7 @@ export default function SettingsPage({ only }: { only?: "menu" | "team" } = {}) 
         <article className="panel set-list">
           {/* menu/F11: 110 menus in random (id) order with no search is not a list a manager can work; by name, filtered. */}
           <input type="search" className="set-find" aria-label="Cari menu" placeholder="Cari menu" value={find} onChange={(e) => setFind(e.target.value)} />
-          {listed(menu).map((m) => (
+          <Paged items={listed(menu)} resetKey={find} noun="menu">{(rows) => <>{rows.map((m) => (
             <div className="admin-row" key={m.id}>
               <img
                 className="admin-menu-thumb"
@@ -1204,13 +1205,13 @@ export default function SettingsPage({ only }: { only?: "menu" | "team" } = {}) 
                 </Button>
               )}
             </div>
-          ))}
+          ))}</>}</Paged>
         </article>
       )}
       {catalogRole && tab === "stock" && (
         <article className="panel set-list">
           <input type="search" className="set-find" aria-label="Cari bahan" placeholder="Cari bahan" value={find} onChange={(e) => setFind(e.target.value)} />
-          {listed(stockItems).map((s) => (
+          <Paged items={listed(stockItems)} resetKey={find} noun="bahan">{(rows) => <>{rows.map((s) => (
             <div className="admin-row" key={s.id}>
               <div>
                 <strong>{s.name}</strong>
@@ -1225,7 +1226,7 @@ export default function SettingsPage({ only }: { only?: "menu" | "team" } = {}) 
                 Edit
               </Button>
             </div>
-          ))}
+          ))}</>}</Paged>
         </article>
       )}
       {catalogRole && tab === "import" && (
