@@ -1,0 +1,25 @@
+# Supabase pauses a Free Plan project after about a week without traffic; one request a day keeps it running.
+# Reads the restaurants table with the publishable key (repository secrets SUPABASE_URL and
+# SUPABASE_PUBLISHABLE_KEY). The anon role has no grant on it, so the API answers 401/403: that still reaches the
+# database through the API, and is what we want. Only a server error or no answer (a paused project) fails the run.
+# Delete this workflow once the project is on a paid plan. GitHub turns scheduled workflows off after 60 days
+# without a commit and mails a warning first; any commit turns it back on.
+name: Keep Supabase awake
+on:
+  schedule:
+    - cron: "17 2 * * *" # 09:17 WIB, daily
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the API
+        env:
+          URL: ${{ secrets.SUPABASE_URL }}
+          KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$URL" || { echo "Set the SUPABASE_URL repository secret"; exit 1; }
+          test -n "$KEY" || { echo "Set the SUPABASE_PUBLISHABLE_KEY repository secret"; exit 1; }
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 "$URL/rest/v1/restaurants?select=id" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          echo "HTTP $code"
+          test "$code" -ge 200 -a "$code" -lt 500
