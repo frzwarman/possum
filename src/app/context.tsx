@@ -1,3 +1,4 @@
+import { listenForNudges } from '../lib/nudge'
 import { createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { Identity,MenuItem,Movement,Order,Outlet,Station } from '../domain/types'
@@ -45,7 +46,9 @@ function useModel(base:Identity){
  if(user.demo)await db.transaction('rw',db.menu,db.stock,async()=>{for(const m of sampleMenu)if(m.photo)await db.menu.where('id').equals(m.id).modify(x=>{if(!x.photo)x.photo=m.photo});for(const s of stock)if(s.photo)await db.stock.where('id').equals(s.id).modify(x=>{if(!x.photo)x.photo=s.photo})})
  if(user.demo&&!await db.meta.get('outlets')){const here=(await db.settings.get('settings'))?.name||'';await db.transaction('rw',db.meta,db.transfers,async()=>{await db.meta.put({id:'outlets',value:JSON.stringify([demoOutlet])});await db.transfers.put(demoTransfer(user.restaurantId,here,new Date().toISOString()))})}if(active)await sync()})().catch(e=>setError(String(e)));const foreground=()=>{if(document.visibilityState==='visible')void sync()};const network=()=>{setOnline(navigator.onLine);if(navigator.onLine)void sync()};window.addEventListener('online',network);window.addEventListener('offline',network);document.addEventListener('visibilitychange',foreground)
  // A station tablet polls fast so a ticket shows within seconds; the till a little slower; a laptop idles.
- const timer=setInterval(()=>{if(document.visibilityState==='visible')void sync()},user.mode==='station'?5000:user.primary?10000:30000);return()=>{active=false;clearInterval(timer);window.removeEventListener('online',network);window.removeEventListener('offline',network);document.removeEventListener('visibilitychange',foreground)}},[db,user])
+ // While the Realtime nudge is connected, polling only backs it up (every 6th tick); when it drops, polling is as fast as before.
+ let live=false,tick=0;const stopNudges=user.demo?()=>{}:listenForNudges(user.restaurantId,()=>void sync(),v=>{live=v;if(v)void sync()})
+ const timer=setInterval(()=>{if(document.visibilityState==='visible'&&(!live||++tick%6===0))void sync()},user.mode==='station'?5000:user.primary?10000:30000);return()=>{active=false;clearInterval(timer);stopNudges();window.removeEventListener('online',network);window.removeEventListener('offline',network);document.removeEventListener('visibilitychange',foreground)}},[db,user])
  async function act<T>(action:()=>Promise<T>,message?:string):Promise<T|undefined>{if(busy)return;setBusy(true);setError('');try{const value=await action();if(!user.demo)void sync();if(message)setNotice(message);return value}catch(e){setError(e instanceof Error?e.message:'Tindakan gagal. Data belum tersimpan.');return undefined}finally{setBusy(false)}}
  useEffect(()=>{if(notice){const t=setTimeout(()=>setNotice(''),4500);return()=>clearTimeout(t)}},[notice])
  // D6: an error toast sits over the buttons at the bottom; it closes itself so the next tap lands on the button.
