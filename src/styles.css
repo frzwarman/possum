@@ -7866,3 +7866,53 @@ label.slip-field {
   flex: 1;
   min-width: 0;
 }
+.count-list .count-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  width: min(300px, 100%);
+  justify-self: start;
+  margin: 0 0 8px;
+}
+.count-list .count-tools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 8px;
+  padding: 0 0 4px;
+  background: var(--surface);
+}
+.count-list .count-tools .count-search {
+  position: static;
+  margin: 0;
+}
+
+/* Count list toolbar: the search shrinks to share a line with the filter; when both cannot fit they stack, left aligned and compact. */
+.count-list .count-tools {
+  gap: 4px 16px;
+}
+.count-list .count-tools .count-search {
+  flex: 1 1 180px;
+  width: auto;
+  max-width: 300px;
+  min-width: 0;
+  height: 40px;
+}
+.count-list .count-tools .inline-check {
+  min-height: 32px;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-secondary);
+}
+.count-list .count-tools .inline-check input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+  accent-color: var(--ink);
+}

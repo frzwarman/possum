@@ -1,4 +1,4 @@
-import { test, expect, demo, go } from "./meja";
+import { test, expect, demo, go, openShift } from "./meja";
 
 // Long lists are pages with a search box, so nobody scrolls through 277 bahan; the sidebar answers a press and a navigation.
 test("Menu & resep is paged and searchable", async ({ page }) => {
@@ -125,4 +125,88 @@ test("Perlu Anda summarises 34 empty bahan as one row, even when expanded", asyn
   await expect(card.locator(".need-row").filter({ hasText: /^\s*\d+ bahan habis\s*$/ })).toHaveCount(1);
   expect(await card.locator(".need-row").count()).toBeLessThanOrEqual(10);
   await expect(card).not.toContainText("Bahan uji 01");
+});
+
+// The count screen lists every bahan; a search box narrows that list without changing what must be counted.
+test("the count list has a search box that narrows the list", async ({ page }) => {
+  await demo(page);
+  await go(page, "Hitung stok");
+  await page.getByRole("button", { name: "Mulai menghitung" }).click();
+  const lines = page.locator(".count-list .count-line");
+  await expect(lines.first()).toBeVisible();
+  const all = await lines.count();
+  expect(all).toBeGreaterThan(8);
+  // A compact box at the start of the list, not stretched across it.
+  const searchBox = (await page.locator(".count-search").boundingBox())!;
+  const listBox = (await page.locator(".count-list").boundingBox())!;
+  expect(searchBox.width).toBeLessThan(listBox.width - 40);
+  expect(searchBox.x - listBox.x).toBeLessThan(24);
+  await page.getByLabel("Cari bahan untuk dihitung").fill("teh");
+  const some = await lines.count();
+  expect(some).toBeGreaterThan(0);
+  expect(some).toBeLessThan(all);
+  await expect(lines.first()).toContainText(/teh/i);
+  await page.getByLabel("Cari bahan untuk dihitung").fill("zzzz");
+  await expect(lines).toHaveCount(0);
+  await expect(page.getByText(/Tidak ada bahan yang cocok/)).toBeVisible();
+  await page.getByLabel("Cari bahan untuk dihitung").fill("");
+  await expect(lines).toHaveCount(all);
+});
+
+// On a narrow screen the count header stays tidy: title and buttons share a row, the progress is one line under them.
+test("the count header stays tidy on a narrow screen, with the hint on the right of the count", async ({ page }) => {
+  await demo(page);
+  await openShift(page); // the count before closing is the one that shows the "must count everything" hint
+  await go(page, "Hitung stok");
+  await page.getByRole("button", { name: "Mulai menghitung" }).click();
+  await expect(page.locator(".count-line").first()).toBeVisible();
+  for (const width of [1000, 760, 420]) {
+    await page.setViewportSize({ width, height: 700 });
+    const box = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
+    const [title, jeda, progress] = [
+      await box("#count-title"),
+      await box(".count-actions .btn"),
+      await box(".count-progress > span"),
+    ];
+    expect(progress.height, `progress text wraps at ${width}px`).toBeLessThan(26);
+    const block = await box(".count-progress");
+    if (width >= 760) {
+      expect(block.width, `progress is a compact block, not full width, at ${width}px`).toBeLessThan(400);
+      const right = await box(".count-actions");
+      expect(
+        Math.abs(block.x + block.width - (right.x + right.width)),
+        `progress is on the right at ${width}px`,
+      ).toBeLessThan(2);
+    }
+    if (width >= 760) expect(Math.abs(title.y - jeda.y), `buttons share the title row at ${width}px`).toBeLessThan(40);
+    expect(progress.y).toBeGreaterThan(title.y);
+    const [hint, bar] = [await box(".count-progress-hint"), await box(".count-progress > i")];
+    expect(Math.abs(hint.y - progress.y), `hint is on the count line at ${width}px`).toBeLessThan(10);
+    expect(hint.x, `hint is right of the count at ${width}px`).toBeGreaterThan(progress.x + progress.width);
+    expect(
+      Math.abs(hint.x + hint.width - (bar.x + bar.width)),
+      `hint ends at the right edge at ${width}px`,
+    ).toBeLessThan(2);
+  }
+});
+
+// Counted bahan can be hidden so only what is left shows; the bahan being counted stays, and everything returns when unticked.
+test("the count list can hide the bahan already counted", async ({ page }) => {
+  await demo(page);
+  await go(page, "Hitung stok");
+  await page.getByRole("button", { name: "Mulai menghitung" }).click();
+  const lines = page.locator(".count-list .count-line");
+  await expect(lines.first()).toBeVisible();
+  const all = await lines.count();
+  // Count the first bahan (type a number, go on to the next one).
+  const box = page.locator(".count-entry input").first();
+  await box.fill("1");
+  await page.getByRole("button", { name: /^Berikutnya:/ }).click();
+  await expect(page.locator(".count-line.counted:not(.current)")).toHaveCount(1);
+  await page.getByLabel("Sembunyikan yang sudah dihitung").check();
+  await expect(lines).toHaveCount(all - 1);
+  await expect(page.locator(".count-line.counted:not(.current)")).toHaveCount(0);
+  await expect(page.locator(".count-line.current")).toHaveCount(1);
+  await page.getByLabel("Sembunyikan yang sudah dihitung").uncheck();
+  await expect(lines).toHaveCount(all);
 });

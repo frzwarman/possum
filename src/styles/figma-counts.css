@@ -95,8 +95,11 @@
 }
 .count-progress {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: baseline;
   gap: 6px;
-  flex: 0 0 200px;
+  flex: 0 0 380px;
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
@@ -337,20 +340,47 @@
 .count-entry .count-next > svg {
   color: #fff;
 }
+.count-progress > i {
+  grid-column: 1 / -1;
+}
+.count-progress-hint {
+  text-align: right;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+/* Narrow screens: the title on the left and Jeda / Kirim on the right; the progress is a compact block on the right under them. */
 @media (max-width: 1100px) {
   .count-top {
     flex-wrap: wrap;
+    align-items: center;
     row-gap: 10px;
   }
-  .count-title {
-    flex-basis: calc(100% - 60px);
+  .count-top > div:first-child {
+    flex: 1 1 260px;
+    min-width: 0;
   }
   .count-progress {
-    flex: 1 1 200px;
+    flex: 0 1 380px;
     order: 3;
+    margin-left: auto;
+  }
+  /* The count on the left, the "must count everything" hint on the right of the same line, the bar under both. */
+  .count-progress {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 16px;
+  }
+  .count-progress > i {
+    grid-column: 1 / -1;
+  }
+  .count-progress-hint {
+    text-align: right;
   }
   .count-actions {
-    order: 4;
+    order: 2;
     margin-left: auto;
   }
 }
@@ -374,9 +404,11 @@
     padding: 16px;
   }
   .count-progress {
+    order: 2;
     flex-basis: 100%;
   }
   .count-actions {
+    order: 3;
     width: 100%;
   }
   .count-actions .btn:last-child {

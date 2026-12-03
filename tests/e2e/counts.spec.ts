@@ -9,7 +9,7 @@ test("a count short by 6% is flagged, needs a reason, and becomes the new stock 
   const counting = page.getByRole("region", { name: "Hitung: Dry store" });
   await expect(counting).not.toContainText(/10\.000|10 kg/); // the system figure stays hidden while counting
   await counting.getByRole("button", { name: /^Beras/ }).click();
-  await counting.getByLabel("Karung terbuka").fill("9400");
+  await counting.getByLabel("Karung Keluar").fill("9400");
   await counting.getByRole("button", { name: "Kirim untuk ditinjau" }).click();
   await page.getByRole("button", { name: "Tinjau" }).click();
   const review = page.getByRole("region", { name: /^Dry store,/ });

@@ -15,7 +15,7 @@ async function countRice(page: Page, typed: string) {
   await page.getByRole("button", { name: "Mulai menghitung" }).click();
   const counting = page.getByRole("region", { name: "Hitung: Dry store" });
   await counting.getByRole("button", { name: /^Beras/ }).click();
-  await counting.getByLabel("Karung terbuka").fill(typed);
+  await counting.getByLabel("Karung Keluar").fill(typed);
   return counting;
 }
 
@@ -48,14 +48,14 @@ test("STOK-10: switching g to kg converts what was typed only when the count sta
   const counting = await countRice(page, "1234");
   await expect(counting.locator(".count-total")).toHaveText("= 1.234 g");
   await counting.getByRole("button", { name: /^Satuan g, ganti/ }).click();
-  await expect(counting.getByLabel("Karung terbuka")).toHaveValue("1,234");
+  await expect(counting.getByLabel("Karung Keluar")).toHaveValue("1,234");
   await expect(counting.locator(".count-total")).toHaveText("= 1.234 g");
   await counting.getByRole("button", { name: /^Satuan kg, ganti/ }).click();
-  await counting.getByLabel("Karung terbuka").fill("1234,5");
+  await counting.getByLabel("Karung Keluar").fill("1234,5");
   await expect(counting.locator(".count-total")).toHaveText("= 1.234,5 g");
   await counting.getByRole("button", { name: /^Satuan g, ganti/ }).click();
   await expect(page.getByRole("alert")).toContainText("Ketik dalam g");
-  await expect(counting.getByLabel("Karung terbuka")).toHaveValue("1234,5");
+  await expect(counting.getByLabel("Karung Keluar")).toHaveValue("1234,5");
   await expect(counting.locator(".count-total")).toHaveText("= 1.234,5 g");
 });
 

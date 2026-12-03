@@ -13,6 +13,7 @@ import {
   Lock,
   Play,
   RotateCw,
+  Search,
   ShieldCheck,
   TriangleAlert,
 } from "lucide-react";
@@ -20,7 +21,7 @@ import { useApp, useMovements } from "../../app/context";
 import { ApprovalDialog, type ApprovalRequest } from "../../app/Approval";
 import { Button } from "../../components/ui/button";
 import { Select } from "../../components/ui/select";
-import { countGap, countsDue, itemsLost, quantity, rupiah, when } from "../../domain/calculate";
+import { countGap, countsDue, itemsLost, quantity, rupiah, search, when } from "../../domain/calculate";
 import { BIG, blank, measure, type Entry } from "../../domain/measure";
 import { can } from "../../domain/permissions";
 import { uid } from "../../lib/db";
@@ -41,6 +42,8 @@ export default function Counts() {
     useApp();
   const movements = useMovements();
   const [area, setArea] = useState("");
+  const [find, setFind] = useState("");
+  const [hideDone, setHideDone] = useState(false);
   const [session, setSession] = useState<CountSession>();
   const [typed, setTyped] = useState<Record<string, Entry>>({});
   const [at, setAt] = useState(0);
@@ -227,6 +230,13 @@ export default function Counts() {
     } catch (err) {
       problem = err instanceof Error ? err.message : String(err);
     }
+    // The search only narrows what is listed; counting and "next" still walk every bahan.
+    const found = new Set(
+      search(
+        lines.map((l) => item(l.stockId)!),
+        find,
+      ).map((x) => x.id),
+    );
     const go = (l: (typeof lines)[number]) => {
       setAt(lines.indexOf(l));
       setBox(firstBox(l.stockId));
@@ -284,7 +294,6 @@ export default function Counts() {
         ),
       by = who(session.startedBy),
       incomplete = Boolean(closing) && counted < lines.length; // the count before closing covers every bahan (zero is a count)
-    console.log("🚀 ~ Counts ~ boxes:", boxes);
     return (
       <section className="count-screen" aria-labelledby="count-title">
         <header className="count-top">
@@ -308,8 +317,9 @@ export default function Counts() {
           </div>
           <div className="count-progress">
             <span>
-              {counted} dari {lines.length} dihitung{incomplete ? " · semua bahan wajib dihitung sebelum tutup" : ""}
+              {counted} dari {lines.length} dihitung
             </span>
+            {incomplete && <small className="count-progress-hint">Semua bahan wajib dihitung sebelum tutup</small>}
             <i
               role="progressbar"
               aria-label="Bahan dihitung"
@@ -406,7 +416,33 @@ export default function Counts() {
             )}
           </article>
           <div className="count-list">
+            {lines.length > 8 && (
+              <div className="count-tools">
+                <div className="search-box compact count-search">
+                  <Search size={16} aria-hidden />
+                  <input
+                    type="search"
+                    aria-label="Cari bahan untuk dihitung"
+                    placeholder="Cari bahan"
+                    value={find}
+                    onChange={(e) => setFind(e.target.value)}
+                  />
+                </div>
+                <label className="inline-check">
+                  <input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />
+                  Sembunyikan yang sudah dihitung
+                </label>
+              </div>
+            )}
+            {find.trim() && found.size === 0 && (
+              <p className="muted">Tidak ada bahan yang cocok dengan “{find.trim()}”.</p>
+            )}
+            {hideDone && !find.trim() && counted === lines.length && (
+              <p className="muted">Semua bahan sudah dihitung.</p>
+            )}
             {lines.map((l, n) => {
+              // Hiding counted bahan never hides the one being counted now, so the list does not jump under the finger.
+              if (!found.has(l.stockId) || (hideDone && l.counted !== undefined && n !== i)) return null;
               const x = item(l.stockId)!,
                 got = l.counted !== undefined;
               return (
