@@ -189,3 +189,24 @@ describe("direct printing (ESC/POS for RawBT)", () => {
     expect(t).toContain("[BARU]");
   });
 });
+
+describe("receipt as a bitmap", () => {
+  it("thresholds to bits, most significant bit first", async () => {
+    const { toBits } = await import("../../src/features/orders/receipt-image");
+    const px = (v: number) => [v, v, v, 255];
+    const r = toBits({
+      width: 8,
+      height: 1,
+      data: [...px(0), ...px(255), ...px(255), ...px(255), ...px(255), ...px(255), ...px(255), ...px(0)],
+    });
+    expect([r.w, r.h, r.bits[0]]).toEqual([8, 1, 0b10000001]);
+  });
+  it("raster bands of 256 rows with a cut at the end", async () => {
+    const { rasterEscpos, rawbtUrl } = await import("../../src/lib/printer");
+    const out = rasterEscpos({ w: 16, h: 300, bits: new Uint8Array(2 * 300) });
+    expect(Array.from(out.slice(0, 13))).toEqual([27, 64, 27, 97, 1, 29, 118, 48, 0, 2, 0, 0, 1]);
+    expect(Array.from(out.slice(-7))).toEqual([27, 100, 4, 29, 86, 66, 0]);
+    expect(out.length).toBe(5 + 8 + 512 + 8 + 88 + 7);
+    expect(rawbtUrl(new Uint8Array(60000)).startsWith("intent:base64,")).toBe(true);
+  });
+});

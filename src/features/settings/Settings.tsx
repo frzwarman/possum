@@ -2279,12 +2279,13 @@ export default function SettingsPage({ only }: { only?: "menu" | "team" } = {}) 
                     }}
                     options={[
                       { value: "system", label: "Dialog cetak sistem (pratinjau)" },
-                      { value: "rawbt", label: "Langsung ke printer Bluetooth (RawBT)" },
+                      { value: "rawbt", label: "Langsung lewat RawBT, struk sesuai desain" },
+                      { value: "rawbt-text", label: "Langsung lewat RawBT, teks saja" },
                     ]}
                   />
                   <p className="small muted">
-                    {printWith === "rawbt"
-                      ? "Struk dan tiket langsung terkirim ke printer tanpa pratinjau. Pasang aplikasi RawBT di tablet ini dan pasangkan printer di dalamnya sekali."
+                    {printWith !== "system"
+                      ? "Struk dan tiket langsung terkirim ke printer tanpa pratinjau. Pasang aplikasi RawBT di tablet ini dan atur printer di dalamnya sekali (Bluetooth, USB atau jaringan)."
                       : "Setiap cetak membuka pratinjau; kasir memilih printer lalu menekan Cetak."}{" "}
                     Cetak tidak membuktikan kertas keluar; periksa hasilnya.
                   </p>

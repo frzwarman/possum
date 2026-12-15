@@ -56,10 +56,11 @@ export function receiptText(o: Order, reprint = false) {
 
 // Direct printing (no preview): the receipt as ESC/POS bytes handed to the RawBT app, which owns the Bluetooth link to
 // the printer. Chosen per tablet in Settings; the system print dialog stays the default and the fallback.
-export type PrintMode = "system" | "rawbt";
+export type PrintMode = "system" | "rawbt" | "rawbt-text";
 export const printMode = (): PrintMode => {
   try {
-    return localStorage.getItem("takar-print-mode") === "rawbt" ? "rawbt" : "system";
+    const v = localStorage.getItem("takar-print-mode");
+    return v === "rawbt" || v === "rawbt-text" ? v : "system";
   } catch {
     return "system";
   }
@@ -123,10 +124,29 @@ export function escpos(text: string, width: number) {
   return new Uint8Array(out);
 }
 // ponytail: RawBT's link format as known before rawbt.ru went unreachable (2026-12-01); confirm on the tablet.
-export const rawbtUrl = (bytes: Uint8Array) =>
-  `intent:base64,${btoa(String.fromCharCode(...bytes))}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
+// Chunked: spreading a whole receipt image into fromCharCode overflows the call stack.
+export const rawbtUrl = (bytes: Uint8Array) => {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return `intent:base64,${btoa(bin)}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
+};
+// A bitmap as ESC/POS raster (GS v 0), centred, in bands of 256 rows (one tall image trips some printers), then feed and cut.
+export function rasterEscpos(img: { w: number; h: number; bits: Uint8Array }) {
+  const bytes = img.w >> 3,
+    out: number[] = [27, 64, 27, 97, 1];
+  for (let y = 0; y < img.h; y += 256) {
+    const rows = Math.min(256, img.h - y);
+    out.push(29, 118, 48, 0, bytes & 255, bytes >> 8, rows & 255, rows >> 8);
+    for (const b of img.bits.subarray(y * bytes, (y + rows) * bytes)) out.push(b);
+  }
+  out.push(27, 100, 4, 29, 86, 66, 0);
+  return new Uint8Array(out);
+}
+export const printRaster = (img: { w: number; h: number; bits: Uint8Array }) => {
+  location.href = rawbtUrl(rasterEscpos(img));
+};
 export async function printText(text: string, width: number) {
-  if (printMode() === "rawbt") location.href = rawbtUrl(escpos(text, width));
+  if (printMode() !== "system") location.href = rawbtUrl(escpos(text, width));
   else await browserPrinter.requestPrint();
 }
 // Kitchen and bar ticket as text, matching the on-screen ticket in Receipt.tsx.

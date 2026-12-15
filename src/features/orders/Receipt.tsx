@@ -4,7 +4,7 @@ import { useApp } from "../../app/context";
 import type { Line, Order, Station } from "../../domain/types";
 import { Dialog } from "../../components/ui/dialog";
 import { Button } from "../../components/ui/button";
-import { kitchenText, printText, receiptText } from "../../lib/printer";
+import { kitchenText, printMode, printRaster, printText, receiptText } from "../../lib/printer";
 import { orderNo, rupiah } from "../../domain/calculate";
 import { uid } from "../../lib/db";
 import { Mark } from "../../components/logo";
@@ -73,6 +73,15 @@ export function Receipt({
       });
       setAttempt(id);
       await new Promise((resolve) => setTimeout(resolve, 50));
+      // The customer's receipt prints as designed (a bitmap) in direct mode; if drawing it fails, the text version goes instead.
+      if (!kitchen && printMode() === "rawbt") {
+        try {
+          const { receiptImage, dotsFor } = await import("./receipt-image");
+          return printRaster(await receiptImage(order, again, logo, dotsFor(s.printableWidth)));
+        } catch {
+          /* text below */
+        }
+      }
       await printText(
         kitchen ? kitchenText(order, mine, new Set(lines.map((l) => l.id)), again, station) : text,
         s.receiptWidth,
