@@ -80,10 +80,10 @@ test("a cashless day: EDC payment, compliment, item void, count, then the EDC se
   await go(page, "Hitung stok");
   await page.getByRole("button", { name: "Mulai menghitung" }).click();
   const count = page.getByRole("region", { name: /^Hitung:/ });
-  // The count before closing covers every bahan: one item counted cannot be sent (the walk through all 21 is on the count screen).
+  // One item counted is enough to send the count before closing (the owner decided the closing count need not cover every bahan).
   await count.getByRole("button", { name: /^Teh \(porsi\)/ }).click();
   await count.getByLabel("Jumlah").fill("40");
-  await expect(count.getByRole("button", { name: "Kirim untuk ditinjau" })).toBeDisabled();
+  await expect(count.getByRole("button", { name: "Kirim untuk ditinjau" })).toBeEnabled();
   // A complete count, written to the device as the count screen would send it.
   await page.evaluate(async () => {
     const name = (await indexedDB.databases()).map((d) => d.name!).find((n) => n.startsWith("meja-demo-"))!;

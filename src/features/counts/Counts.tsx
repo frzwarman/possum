@@ -292,8 +292,7 @@ export default function Counts() {
         !counts.some(
           (c) => c.id !== session.id && c.status !== "draft" && (c.submittedAt ?? c.approvedAt ?? "") >= shift.openedAt,
         ),
-      by = who(session.startedBy),
-      incomplete = Boolean(closing) && counted < lines.length; // the count before closing covers every bahan (zero is a count)
+      by = who(session.startedBy);
     return (
       <section className="count-screen" aria-labelledby="count-title">
         <header className="count-top">
@@ -319,7 +318,6 @@ export default function Counts() {
             <span>
               {counted} dari {lines.length} dihitung
             </span>
-            {incomplete && <small className="count-progress-hint">Semua bahan wajib dihitung sebelum tutup</small>}
             <i
               role="progressbar"
               aria-label="Bahan dihitung"
@@ -334,13 +332,7 @@ export default function Counts() {
             <Button variant="secondary" onClick={() => setSession(undefined)}>
               <Clock size={20} /> Jeda
             </Button>
-            <Button
-              variant="secondary"
-              loading={busy}
-              disabled={busy || !counted || incomplete}
-              title={incomplete ? `${lines.length - counted} bahan belum dihitung` : undefined}
-              onClick={() => submit()}
-            >
+            <Button variant="secondary" loading={busy} disabled={busy || !counted} onClick={() => submit()}>
               <Check size={20} /> Kirim untuk ditinjau
             </Button>
           </div>
@@ -408,7 +400,7 @@ export default function Counts() {
               <Button
                 className="btn-accent full count-next"
                 loading={busy}
-                disabled={busy || !counted || incomplete}
+                disabled={busy || !counted}
                 onClick={() => submit()}
               >
                 <Check size={20} /> Selesai menghitung
