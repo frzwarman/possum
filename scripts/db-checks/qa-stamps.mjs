@@ -132,7 +132,16 @@ export default async ({ db, read, test, send, assert, randomUUID, menu, line, wo
     assert.equal((await db.query("select * from public.stamp_entries")).rows.length, 0);
     assert.equal((await db.query("select * from public.stamp_cards")).rows.length, 0);
     await assert.rejects(db.query("select public.claim_member('nope')"), /Kode tidak valid/);
+    // Before sign-in, anonymous: an unused code names the venue (name and logo only); a wrong one names nothing.
+    await db.exec("reset role");
+    await db.exec("set role anon");
+    const venue = (await db.query("select public.claim_venue($1) as v", [mine.code])).rows[0].v;
+    assert.deepEqual(Object.keys(venue).sort(), ["logo", "name"]);
+    assert.equal((await db.query("select public.claim_venue('nope') as v")).rows[0].v, null);
+    await db.exec("reset role");
+    await db.exec("set role authenticated");
     await db.query("select public.claim_member($1,$2)", [mine.code, "Budi"]);
+    assert.equal((await db.query("select public.claim_venue($1) as v", [mine.code])).rows[0].v, null, "a used code names nothing");
     const cards = (await q("select public.my_cards() as r")).r;
     assert.equal(cards.length, 1);
     assert.equal(cards[0].name, "Budi");

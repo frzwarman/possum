@@ -103,9 +103,9 @@ export function GuestApp() {
   // Whose card this is: the receipt code names the venue the guest's own cards do.
   const keep = (v: Venue) => (setVenue(v), localStorage.setItem(VENUE, JSON.stringify(v)));
   useEffect(() => {
-    if (!guest || !session || !code || mine?.length) return;
+    if (!guest || !code || mine?.length) return;
     guest.rpc("claim_venue", { code }).then(({ data }) => data && keep(data as Venue));
-  }, [code, mine, session]);
+  }, [code, mine]);
   const load = useCallback(async () => {
     if (!guest) return;
     const [a, b] = await Promise.all([guest.rpc("my_cards"), guest.rpc("my_history")]);

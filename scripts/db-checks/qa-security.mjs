@@ -79,7 +79,7 @@ export default async ({ db, test, read, send, assert, randomUUID, settings, worl
   });
   await test("QA security: member_role is not executable by anon, no SECURITY DEFINER function is, and a signed-in member still reads through the policies that call it", async () => {
     const { rows } = await hosted.query(
-      `select p.oid::regprocedure::text as fn from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and has_function_privilege('anon',p.oid,'EXECUTE') order by 1`,
+      `select p.oid::regprocedure::text as fn from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and has_function_privilege('anon',p.oid,'EXECUTE') and p.proname<>'claim_venue' order by 1`,
     );
     assert.deepEqual(rows, []);
     assert.deepEqual(
