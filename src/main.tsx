@@ -13,6 +13,7 @@ import "./styles.css";
 import "./styles/figma-pos.css";
 import "./styles/figma-orders.css";
 import "./styles/figma-approval.css";
+import "./styles/stamps.css";
 import "./styles/figma-stock.css";
 import "./styles/figma-counts.css";
 import "./styles/figma-audit.css";
@@ -283,4 +284,14 @@ function App() {
     <Login onLogin={login} />
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+// /kartu is the guest's stamp-card page: it never mounts the staff app, its router or its session.
+const Guest = lazy(() => import("./guest/GuestApp").then((m) => ({ default: m.GuestApp })));
+createRoot(document.getElementById("root")!).render(
+  location.pathname.startsWith("/kartu") ? (
+    <Suspense fallback={null}>
+      <Guest />
+    </Suspense>
+  ) : (
+    <App />
+  ),
+);

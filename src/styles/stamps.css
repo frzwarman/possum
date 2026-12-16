@@ -1,0 +1,261 @@
+/* Stamp cards (manager tab and form). Figma Manager 8; tokens from styles.css. */
+.stamp-table {
+  background: var(--surface);
+  border-radius: var(--radius-lg, 14px);
+  overflow-x: auto;
+}
+.stamp-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.stamp-table th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 14px 16px 10px;
+}
+.stamp-table td {
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+  vertical-align: top;
+}
+.stamp-table tbody tr[tabindex] {
+  cursor: pointer;
+}
+.stamp-table tbody tr[tabindex]:hover,
+.stamp-table tbody tr[tabindex]:focus-visible {
+  background: var(--bg-subtle);
+}
+.stamp-table td small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.stamp-note {
+  margin-top: 14px;
+}
+.stamp-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.stamp-panel {
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 20px;
+  display: grid;
+  gap: 18px;
+}
+.stamp-panel fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.stamp-panel legend {
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding: 0;
+  margin-bottom: 8px;
+}
+.stamp-earn {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stamp-earn button,
+.stamp-panel .chips button {
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font: inherit;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    transform 0.1s;
+}
+.stamp-earn button:active,
+.stamp-panel .chips button:active {
+  transform: scale(0.98);
+}
+.stamp-earn button b {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--lavender);
+  font-size: 12px;
+}
+.stamp-earn button.on {
+  border-color: var(--ink);
+  background: var(--lime-subtle);
+}
+.stamp-panel .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stamp-panel .chips button {
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-weight: 500;
+  font-size: 14px;
+}
+.stamp-panel .chips button.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
+}
+.stamp-items ul {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  max-height: 220px;
+  overflow: auto;
+  display: grid;
+  gap: 2px;
+}
+.stamp-preview h2 {
+  font-size: 15px;
+}
+.stamp-preview h3 {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+.stamp-preview-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+.stamp-preview-card small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.stamp-badge {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--lavender);
+  font-weight: 700;
+}
+.stamp-example {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  padding: 4px 0;
+}
+.stamp-example small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.stamp-example.reward {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  color: var(--good-fg);
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .stamp-columns {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp-earn button,
+  .stamp-panel .chips button {
+    transition: none;
+  }
+}
+/* Till: the member dialog and the row on the payment sheet. */
+.member-form {
+  display: grid;
+  gap: 10px;
+}
+.member-video {
+  width: 100%;
+  border-radius: 12px;
+  background: var(--ink);
+  margin-top: 10px;
+  max-height: 260px;
+  object-fit: cover;
+}
+.member-found {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.member-found ul {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.member-found li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  font-size: 14px;
+}
+.member-found li em {
+  grid-column: 1/-1;
+  font-style: normal;
+  color: var(--good-fg);
+  font-weight: 600;
+}
+.member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  font-size: 14px;
+}
+.member-row small {
+  display: block;
+  color: var(--text-secondary);
+}
+/* The stamp block on the receipt. */
+.receipt-stamps {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  padding: 10px 0 0;
+  border-top: 1px dashed var(--border-strong);
+  margin-top: 8px;
+}
+.receipt-stamps p {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.receipt-stamps small {
+  font-size: 11px;
+  color: var(--text-secondary);
+}

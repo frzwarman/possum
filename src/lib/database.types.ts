@@ -78,6 +78,14 @@ export interface Database { public: { Tables: {
     snapshot: Json
     created_at: string
   }; Insert: never; Update: never; Relationships: [] }
+  claim_codes: { Row: {
+    restaurant_id: string
+    member_id: string
+    order_id: string
+    code_hash: string
+    used_at: string | null
+    created_at: string
+  }; Insert: never; Update: never; Relationships: [] }
   counts: { Row: {
     restaurant_id: string
     id: string
@@ -132,6 +140,14 @@ export interface Database { public: { Tables: {
     created_at: string
     removed_at: string | null
     removed_by: string | null
+  }; Insert: never; Update: never; Relationships: [] }
+  members: { Row: {
+    restaurant_id: string
+    id: string
+    phone: string
+    name: string
+    user_id: string | null
+    created_at: string
   }; Insert: never; Update: never; Relationships: [] }
   memberships: { Row: {
     restaurant_id: string
@@ -256,6 +272,37 @@ export interface Database { public: { Tables: {
     received_at: string
     variance_approved_by: string | null
     settlements: Json | null
+  }; Insert: never; Update: never; Relationships: [] }
+  stamp_cards: { Row: {
+    restaurant_id: string
+    id: string
+    name: string
+    earn: string
+    step: number
+    needed: number
+    valid_from: string
+    valid_to: string | null
+    scope: string
+    category: string | null
+    item_ids: Json
+    min_spend: number
+    one_per_bill: boolean
+    needs_approval: boolean
+    reward_label: string
+    reward_kind: string
+    reward_value: number
+    active: boolean
+    created_at: string
+  }; Insert: never; Update: never; Relationships: [] }
+  stamp_entries: { Row: {
+    restaurant_id: string
+    id: string
+    member_id: string
+    card_id: string
+    order_id: string
+    qty: number
+    kind: string
+    at: string
   }; Insert: never; Update: never; Relationships: [] }
   stock_balances: { Row: {
     restaurant_id: string | null

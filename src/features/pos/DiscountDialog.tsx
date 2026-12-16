@@ -13,6 +13,7 @@ import {
   when,
 } from "../../domain/calculate";
 import type { Discount, DiscountRule, Draft, Line, MenuType, Settings } from "../../domain/types";
+import { showPhone, type MemberState } from "../../domain/stamps";
 
 // What the cashier chose; the till decides whether a manager's PIN is needed before it lands on the cart.
 export type DiscountPick = { discountId?: string; discount: number; reason: string; rule?: DiscountRule };
@@ -36,6 +37,8 @@ export function DiscountDialog({
   manager,
   type,
   onPick,
+  member,
+  onAddNumber,
 }: {
   open: boolean;
   onClose: () => void;
@@ -44,9 +47,15 @@ export function DiscountDialog({
   manager: boolean;
   type: (l: Line) => MenuType;
   onPick: (pick: DiscountPick) => void;
+  member?: MemberState;
+  onAddNumber?: () => void;
 }) {
   const today = businessDay(new Date().toISOString(), settings?.timezone, settings?.cutoff);
-  const running = (settings?.discounts ?? []).filter((d) => discountRunning(d, today));
+  // A stamp card's reward ("stamp:<id>") is offered only while the guest on this order has a full card.
+  const ready = new Set((member?.cards ?? []).filter((c) => c.stamps >= c.needed).map((c) => `stamp:${c.id}`));
+  const running = (settings?.discounts ?? []).filter(
+    (d) => discountRunning(d, today) && (!d.id.startsWith("stamp:") || ready.has(d.id)),
+  );
   const [tab, setTab] = useState<"saved" | "manual">(running.length || !manager ? "saved" : "manual");
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<Discount["kind"]>("percent");
@@ -84,6 +93,23 @@ export function DiscountDialog({
       description={`${draft.lines.filter((l) => !l.cancelled).length} menu · ${rupiah(subtotal)}${settings?.taxBps || settings?.serviceBps ? " sebelum pajak" : ""}`}
       className="discount-dialog"
     >
+      {onAddNumber && (
+        <div className="member-row">
+          <span>
+            {member ? `${member.name || "Member"} · ${showPhone(member.phone)}` : "Member (opsional)"}
+            <small>
+              {member
+                ? ready.size
+                  ? "Hadiah stamp siap di daftar di bawah"
+                  : "Belum ada kartu penuh"
+                : "Masukkan nomor untuk stamp dan hadiah"}
+            </small>
+          </span>
+          <Button type="button" variant="secondary" disabled={!navigator.onLine} onClick={onAddNumber}>
+            {member ? "Ganti" : "Tambah nomor"}
+          </Button>
+        </div>
+      )}
       {manager && (
         <div className="segmented discount-tabs" role="group" aria-label="Jenis diskon">
           <button

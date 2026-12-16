@@ -52,6 +52,9 @@ import { uid } from "../../lib/db";
 import { Receipt } from "../orders/Receipt";
 import { shiftEdcs } from "../../lib/edcs";
 import { DiscountDialog, type DiscountPick } from "./DiscountDialog";
+import { MemberDialog } from "./MemberDialog";
+import { queueAttach } from "../../lib/members";
+import { showPhone, type MemberState } from "../../domain/stamps";
 // POS-3: a new order is dine-in with the next pager number of the day; one tap switches to take away.
 const fresh = (label: string): Draft => ({
   id: "current",
@@ -113,6 +116,12 @@ export default function Pos() {
   const [pick, setPick] = useState(1);
   const [mods, setMods] = useState<string[]>([]);
   const [checkout, setCheckout] = useState<Order>();
+  // Stamp cards: the guest's number for this order (looked up online), kept until it is paid or the cart is emptied.
+  const [member, setMember] = useState<MemberState>();
+  const [memberDialog, setMemberDialog] = useState(false);
+  useEffect(() => {
+    if (!draft.lines.length && !draft.orderId) setMember(undefined);
+  }, [draft.lines.length, draft.orderId]);
   const [receipt, setReceipt] = useState<Order>();
   const [method, setMethod] = useState<"cash" | "qris" | "card">("cash");
   const [edc, setEdc] = useState("");
@@ -574,16 +583,18 @@ export default function Pos() {
   async function pay() {
     // TILL-01: the tap that opened this sheet, or its double, is not a confirmation.
     if (!checkout || !armed) return;
-    const paid = await act(
-      () =>
-        commands.pay(checkout.id, method, Number(received), verified, {
-          edc: viaEdc ? edc : undefined,
-          approvalCode: viaEdc ? approvalCode : undefined,
-          send: !tablets,
-        }),
-      "Pembayaran tersimpan di perangkat",
-    );
+    const paid = await act(async () => {
+      const done = await commands.pay(checkout.id, method, Number(received), verified, {
+        edc: viaEdc ? edc : undefined,
+        approvalCode: viaEdc ? approvalCode : undefined,
+        send: !tablets,
+      });
+      // The stamp is credited by the server once this payment has synced; a failure there never undoes the sale.
+      if (member) await queueAttach(db, checkout.id, member.phone).catch(() => undefined);
+      return done;
+    }, "Pembayaran tersimpan di perangkat");
     if (paid) {
+      setMember(undefined);
       setCheckout(undefined);
       await update(following(paid));
       setReceipt(paid);
@@ -1297,8 +1308,11 @@ export default function Pos() {
           manager={manager}
           type={lineType}
           onPick={pickDiscount}
+          member={member}
+          onAddNumber={() => setMemberDialog(true)}
         />
       )}
+      {memberDialog && <MemberDialog open onClose={() => setMemberDialog(false)} onPick={setMember} />}
       <ApprovalDialog
         request={ask}
         onClose={() => setAsk(undefined)}
@@ -1331,6 +1345,31 @@ export default function Pos() {
             <div className="payment-total">
               <span>Total tagihan</span>
               <strong>{rupiah(checkout.totals.total)}</strong>
+            </div>
+            <div className="member-row">
+              {member ? (
+                <span>
+                  {member.name || "Member"} · {showPhone(member.phone)}
+                  <small>
+                    {member.cards.length
+                      ? member.cards.map((c) => `${c.name} ${Math.min(c.stamps, c.needed)}/${c.needed}`).join(" · ")
+                      : "Belum ada kartu stamp aktif"}
+                  </small>
+                </span>
+              ) : (
+                <span>
+                  Member (opsional)
+                  <small>{navigator.onLine ? "Stamp masuk ke tamu langsung" : "Member butuh internet"}</small>
+                </span>
+              )}
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={!navigator.onLine}
+                onClick={() => setMemberDialog(true)}
+              >
+                {member ? "Ganti" : "Tambah nomor"}
+              </Button>
             </div>
             <span className="pay-label">Bagaimana tamu membayar?</span>
             <div className="segmented pay-methods">

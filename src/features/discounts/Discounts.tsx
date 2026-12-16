@@ -8,6 +8,7 @@ import { can } from "../../domain/permissions";
 import { businessDay, discountAmount, discountFor, menuType, rupiah, typeLabel, when } from "../../domain/calculate";
 import type { Discount, Line, MenuType } from "../../domain/types";
 import { uid } from "../../lib/db";
+import { StampCards } from "./StampCards";
 
 // Figma Manager 7 "Discounts": every saved discount and voucher in one list. The manager adds one for an event, ends or
 // deletes old ones, and the cashier's list changes right away: they live in the restaurant settings and sync with them.
@@ -27,7 +28,10 @@ export default function Discounts() {
   const { settings, orders, menu, user, commands, act, busy } = useApp();
   const tz = settings?.timezone;
   const today = businessDay(new Date().toISOString(), tz, settings?.cutoff);
-  const list = settings?.discounts ?? [];
+  // A stamp card's reward ("stamp:<id>") is a saved discount the server writes; it lives under Kartu stamp, not in this list.
+  const rewards = (settings?.discounts ?? []).filter((d) => d.id.startsWith("stamp:"));
+  const list = (settings?.discounts ?? []).filter((d) => !d.id.startsWith("stamp:"));
+  const [tab, setTab] = useState<"diskon" | "stamp">("diskon");
   const [show, setShow] = useState<"all" | "active" | "ended">("all");
   const [query, setQuery] = useState("");
   const [removing, setRemoving] = useState<Discount>();
@@ -61,7 +65,7 @@ export default function Discounts() {
   // settings.update takes at most 100 saved discounts (Commands.settings refuses more): ended ones stay, so old ones go first.
   const full = list.length >= 100;
   const save = (next: Discount[], message: string) =>
-    act(() => commands.settings({ ...settings!, discounts: next }), message);
+    act(() => commands.settings({ ...settings!, discounts: [...next, ...rewards] }), message);
   if (editing)
     return (
       <DiscountForm
@@ -81,8 +85,26 @@ export default function Discounts() {
         tz={tz}
       />
     );
+  const tabs = (
+    <div className="category-tabs">
+      <button className={tab === "diskon" ? "active" : ""} onClick={() => setTab("diskon")}>
+        Diskon
+      </button>
+      <button className={tab === "stamp" ? "active" : ""} onClick={() => setTab("stamp")}>
+        Kartu stamp
+      </button>
+    </div>
+  );
+  if (tab === "stamp")
+    return (
+      <section className="page-content discounts-page">
+        {tabs}
+        <StampCards />
+      </section>
+    );
   return (
     <section className="page-content discounts-page">
+      {tabs}
       <div className="page-heading">
         <div>
           <p className="crumb-text small muted">Diskon</p>

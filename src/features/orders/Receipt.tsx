@@ -8,6 +8,11 @@ import { kitchenText, printMode, printRaster, printText, receiptText } from "../
 import { orderNo, rupiah } from "../../domain/calculate";
 import { uid } from "../../lib/db";
 import { Mark } from "../../components/logo";
+import { useLiveQuery } from "dexie-react-hooks";
+import { QrCode } from "../../components/QrCode";
+import { claimUrl } from "../../lib/qr";
+import { memberOf } from "../../lib/members";
+import { stampLines } from "../../domain/stamps";
 export const modeLabel = (o: Pick<Order, "mode" | "compliment">) =>
   o.mode === "dinein"
     ? "Makan di sini"
@@ -50,7 +55,9 @@ export function Receipt({
   const [fallback, setFallback] = useState("");
   const [printedLines, setPrintedLines] = useState<string[]>([]);
   const [copy, setCopy] = useState(false);
-  const text = receiptText(order, reprint);
+  // The guest's stamps, once the server has credited them (lib/members.ts stores the answer under the order).
+  const member = useLiveQuery(() => memberOf(db, order.id), [db, order.id]);
+  const text = receiptText(order, reprint, member);
   // A kitchen ticket is a copy only when every line was on an earlier kitchen ticket. Marking the
   // first one SALINAN, next to "do not prepare a copy twice", tells the kitchen to skip it.
   async function print() {
@@ -77,7 +84,9 @@ export function Receipt({
       if (!kitchen && printMode() === "rawbt") {
         try {
           const { receiptImage, dotsFor } = await import("./receipt-image");
-          return printRaster(await receiptImage(order, again, logo, dotsFor(s.printableWidth)));
+          return printRaster(
+            await receiptImage(order, again, logo, dotsFor(s.printableWidth), await memberOf(db, order.id)),
+          );
         } catch {
           /* text below */
         }
@@ -312,6 +321,19 @@ export function Receipt({
                 </div>
               )}
             </div>
+            {member && stampLines(member).length > 0 && (
+              <div className="receipt-stamps">
+                {stampLines(member).map((l) => (
+                  <p key={l}>{l}</p>
+                ))}
+                {member.code && (
+                  <>
+                    <QrCode value={claimUrl(member.code)} label="QR untuk klaim stamp" size={120} />
+                    <small>Pindai untuk klaim stamp dan lihat riwayat</small>
+                  </>
+                )}
+              </div>
+            )}
             <footer className="receipt-foot">
               <p className="receipt-thanks">
                 {s.footer ||

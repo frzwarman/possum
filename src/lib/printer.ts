@@ -1,5 +1,6 @@
 import type { Line, Order, Station } from "../domain/types";
 import { rupiah } from "../domain/calculate";
+import { stampLines, type Attached } from "../domain/stamps";
 export interface PrinterAdapter {
   name: string;
   requestPrint: () => Promise<void>;
@@ -10,7 +11,7 @@ export const browserPrinter: PrinterAdapter = {
     window.print();
   },
 };
-export function receiptText(o: Order, reprint = false) {
+export function receiptText(o: Order, reprint = false, member?: Attached) {
   return [
     o.settings.name,
     o.settings.address,
@@ -47,6 +48,7 @@ export function receiptText(o: Order, reprint = false) {
           ? ""
           : "Pembayaran diverifikasi manual",
     o.status === "refunded" ? "DANA DIKEMBALIKAN" : "",
+    ...(stampLines(member).length ? ["", ...stampLines(member)] : []),
     "",
     o.settings.footer,
   ]

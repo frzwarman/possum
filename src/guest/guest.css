@@ -1,0 +1,227 @@
+/* The guest's stamp-card page: mobile first, the Takar tokens (ink, lime, canvas, Plus Jakarta Sans). */
+.guest {
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+.guest h1,
+.guest h2,
+.guest p {
+  margin: 0;
+}
+.guest-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.guest-mark {
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.guest-hero {
+  display: grid;
+  gap: 14px;
+  padding: 28px 20px;
+  background: var(--surface);
+  border-radius: 20px;
+}
+.guest-hero h1,
+.guest-place h1 {
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+}
+.guest-hero p,
+.guest-sub {
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.guest-note {
+  background: var(--lime-subtle);
+  color: var(--ink) !important;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.guest-field {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.guest-field input {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+}
+.guest-btn {
+  min-height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font: inherit;
+  font-weight: 700;
+  transition: transform 160ms var(--ease);
+}
+.guest-btn:active {
+  transform: scale(0.97);
+}
+.guest-btn:disabled {
+  opacity: 0.5;
+}
+.guest-link {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.guest-link.danger {
+  color: var(--critical-fg);
+  justify-self: center;
+}
+.guest-place {
+  display: grid;
+  gap: 12px;
+}
+.guest-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  background: var(--surface);
+  border-radius: 20px;
+}
+.guest-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.guest-card h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.guest-card header b {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.guest-card > p {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.guest-card.full {
+  background: var(--lime);
+}
+.guest-card.full > p {
+  color: var(--ink);
+  font-weight: 700;
+}
+.guest-stamps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 8px;
+}
+.guest-stamps li {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px dashed var(--border-strong);
+}
+.guest-stamps li.on {
+  border: 0;
+  background: var(--ink);
+  animation: stamp 320ms var(--ease) backwards;
+  animation-delay: calc(var(--i) * 35ms);
+}
+.guest-card.full .guest-stamps li.on {
+  background: var(--ink);
+}
+@keyframes stamp {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+.guest-qr {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 18px;
+  background: var(--surface);
+  border-radius: 20px;
+  text-align: center;
+}
+.guest-qr p {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.guest-history {
+  display: grid;
+  gap: 8px;
+}
+.guest-history h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.guest-history ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border-radius: 20px;
+}
+.guest-history li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.guest-history li:last-child {
+  border: 0;
+}
+.guest-history small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.guest-history strong {
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+}
+.guest-error {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--critical-bg);
+  color: var(--critical-fg);
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .guest-stamps li.on {
+    animation: none;
+  }
+  .guest-btn:active {
+    transform: none;
+  }
+}

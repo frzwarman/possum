@@ -210,3 +210,29 @@ describe("receipt as a bitmap", () => {
     expect(rawbtUrl(new Uint8Array(60000)).startsWith("intent:base64,")).toBe(true);
   });
 });
+
+describe("receipt with stamps", () => {
+  const member = {
+    memberId: "m1",
+    name: "Budi",
+    phone: "6281234567890",
+    claimed: false,
+    code: "abc",
+    redeemed: true,
+    cards: [{ id: "c1", name: "Coffee lovers", needed: 8, reward: "Kopi gratis", stamps: 8 }],
+  };
+  it("prints each card's stamps and the reward that was used", () => {
+    const text = receiptText(order([line("nasi")]), false, member);
+    expect(text).toContain("Coffee lovers: 8 dari 8 stamp · hadiah siap: Kopi gratis");
+    expect(text).toContain("Hadiah stamp dipakai");
+  });
+  it("prints nothing about stamps without a member", () => {
+    expect(receiptText(order([line("nasi")]))).not.toContain("stamp");
+  });
+  it("makes a QR grid with finder squares in the corners", async () => {
+    const { qrModules } = await import("../../src/lib/qr");
+    const q = qrModules("https://x.test/kartu?c=abc");
+    expect(q.size).toBeGreaterThanOrEqual(21);
+    expect([q.on(0, 0), q.on(6, 0), q.on(0, 6), q.on(3, 3)]).toEqual([true, true, true, true]);
+  });
+});

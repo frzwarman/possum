@@ -1,6 +1,8 @@
 import type { Order } from "../../domain/types";
 import { orderNo, rupiah } from "../../domain/calculate";
 import { lineTotal, modeLabel, payLabel } from "./Receipt";
+import { stampLines, type Attached } from "../../domain/stamps";
+import { claimUrl, qrModules } from "../../lib/qr";
 // The receipt as designed (Receipt.tsx and figma-orders.css), drawn on a canvas and turned into a 1-bit bitmap for a
 // thermal printer: the same blocks in the same order, in the app's own font. Printed through RawBT as ESC/POS raster.
 // bits: one bit a dot, 1 = black, rows of w/8 bytes, most significant bit first.
@@ -17,6 +19,7 @@ export async function receiptImage(
   reprint: boolean,
   logo: string | undefined,
   dots: number,
+  member?: Attached,
 ): Promise<Raster> {
   const s = o.settings,
     u = dots / 360; // 1 unit = 1 CSS px of the on-screen receipt, scaled to the paper
@@ -231,6 +234,26 @@ export async function receiptImage(
       700,
     );
   if (o.status === "void") row("Pesanan dibatalkan", o.voidReason ?? "", 14, 700);
+  // The guest's stamps and, until the number is claimed, the QR that claims it.
+  if (stampLines(member).length) {
+    dash(8);
+    for (const l of stampLines(member)) lines(l, 12, 600, "center", 1);
+    if (member?.code) {
+      const q = qrModules(claimUrl(member.code)),
+        cell = Math.max(2, Math.floor((dots * 0.5) / (q.size + 4))),
+        side = (q.size + 4) * cell,
+        x0 = Math.floor((dots - side) / 2);
+      y += 4 * u;
+      c.fillStyle = "#fff";
+      c.fillRect(x0, y, side, side);
+      c.fillStyle = "#000";
+      for (let j = 0; j < q.size; j++)
+        for (let i = 0; i < q.size; i++)
+          if (q.on(i, j)) c.fillRect(x0 + (i + 2) * cell, y + (j + 2) * cell, cell, cell);
+      y += side + 4 * u;
+      lines("Pindai untuk klaim stamp", 10, 400, "center", 2);
+    }
+  }
   // Foot.
   dash(10);
   lines(

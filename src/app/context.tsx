@@ -8,6 +8,7 @@ import { defaultSettings, demoOutlet, demoTransfer, sampleMenu, stock } from "..
 import { availability } from "../domain/calculate";
 import { can } from "../domain/permissions";
 import { SKEW_MS, byOrder, sessionState, synchronize } from "../lib/sync";
+import { flushAttaches } from "../lib/members";
 import { supabase } from "../lib/supabase";
 import { Recent, Tally } from "../lib/tally";
 function useModel(base: Identity) {
@@ -133,6 +134,8 @@ function useModel(base: Identity) {
   async function sync() {
     try {
       await synchronize(db, user);
+      // Stamp numbers waiting for their paid order to reach the server (lib/members.ts); never blocks or fails the sync.
+      if (!user.demo) await flushAttaches(db).catch(() => undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Sinkronisasi gagal");
     }
