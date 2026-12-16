@@ -358,3 +358,34 @@
 .guest-intro .guest-card.sample {
   margin-bottom: 8px;
 }
+
+.guest-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.guest-x {
+  color: var(--text-disabled);
+  font-size: 20px;
+  font-weight: 500;
+}
+.guest-mark.venue {
+  min-width: 0;
+  font-size: 18px;
+}
+.guest-mark.venue img,
+.guest-mark.venue i {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+  object-fit: cover;
+}
+.guest-mark.venue i {
+  display: grid;
+  place-items: center;
+  background: var(--lime);
+  font-style: normal;
+  font-size: 16px;
+}

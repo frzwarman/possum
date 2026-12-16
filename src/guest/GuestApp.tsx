@@ -10,6 +10,7 @@ import "./guest.css";
 interface Mine {
   memberId: string;
   restaurant: string;
+  logo: string | null;
   name: string;
   phone: string;
   cards: MemberCard[];
@@ -23,6 +24,11 @@ interface Entry {
   total: number;
 }
 const KEY = "takar-guest-code";
+const VENUE = "takar-guest-venue";
+interface Venue {
+  name: string;
+  logo: string | null;
+}
 const label = {
   earn: "Stamp masuk",
   redeem: "Hadiah dipakai",
@@ -72,6 +78,13 @@ export function GuestApp() {
   const [code, setCode] = useState(
     () => new URLSearchParams(location.search).get("c") || localStorage.getItem(KEY) || "",
   );
+  const [venue, setVenue] = useState<Venue | undefined>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(VENUE) || "null") ?? undefined;
+    } catch {
+      return undefined;
+    }
+  });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -87,11 +100,19 @@ export function GuestApp() {
     if (location.search) window.history.replaceState(null, "", "/kartu");
   }, [code]);
 
+  // Whose card this is: the receipt code names the venue the guest's own cards do.
+  const keep = (v: Venue) => (setVenue(v), localStorage.setItem(VENUE, JSON.stringify(v)));
+  useEffect(() => {
+    if (!guest || !session || !code || mine?.length) return;
+    guest.rpc("claim_venue", { code }).then(({ data }) => data && keep(data as Venue));
+  }, [code, mine, session]);
   const load = useCallback(async () => {
     if (!guest) return;
     const [a, b] = await Promise.all([guest.rpc("my_cards"), guest.rpc("my_history")]);
     if (a.error) return setError("Kartu belum bisa dimuat. Coba lagi.");
     setMine(a.data as Mine[]);
+    const first = (a.data as Mine[])[0];
+    if (first) keep({ name: first.restaurant, logo: first.logo });
     setHistory((b.data as Entry[]) ?? []);
   }, []);
   useEffect(() => {
@@ -131,10 +152,23 @@ export function GuestApp() {
   return (
     <main className="guest">
       <header className="guest-head">
-        <span className="guest-mark">
-          <Mark size={30} />
-          Takar
-        </span>
+        <div className="guest-brand">
+          <span className="guest-mark">
+            <Mark size={30} />
+            Takar
+          </span>
+          {venue && (
+            <>
+              <span className="guest-x" aria-label="bersama">
+                ×
+              </span>
+              <span className="guest-mark venue">
+                {venue.logo ? <img src={venue.logo} alt="" width={30} height={30} /> : <i>{venue.name.slice(0, 1)}</i>}
+                {venue.name}
+              </span>
+            </>
+          )}
+        </div>
         {session && (
           <button className="guest-link" onClick={leave}>
             Keluar
