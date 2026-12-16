@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { Mark } from "../components/logo";
 import { QrCode } from "../components/QrCode";
 import { maskPhone, showPhone, type MemberCard } from "../domain/stamps";
 import { guest } from "./client";
@@ -130,7 +131,10 @@ export function GuestApp() {
   return (
     <main className="guest">
       <header className="guest-head">
-        <span className="guest-mark">Takar</span>
+        <span className="guest-mark">
+          <Mark size={30} />
+          Takar
+        </span>
         {session && (
           <button className="guest-link" onClick={leave}>
             Keluar
