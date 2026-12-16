@@ -239,7 +239,7 @@ export async function receiptImage(
     dash(8);
     for (const l of stampLines(member)) lines(l, 12, 600, "center", 1);
     if (member?.code) {
-      const q = qrModules(claimUrl(member.code)),
+      const q = qrModules(claimUrl(member.code, o.restaurantId)),
         cell = Math.max(2, Math.floor((dots * 0.5) / (q.size + 4))),
         side = (q.size + 4) * cell,
         x0 = Math.floor((dots - side) / 2);

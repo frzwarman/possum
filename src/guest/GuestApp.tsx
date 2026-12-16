@@ -85,6 +85,7 @@ export function GuestApp() {
       return undefined;
     }
   });
+  const [venueId] = useState(() => new URLSearchParams(location.search).get("v") || "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -106,6 +107,11 @@ export function GuestApp() {
     if (!guest || !code || mine?.length) return;
     guest.rpc("claim_venue", { code }).then(({ data }) => data && keep(data as Venue));
   }, [code, mine]);
+  // A link that carries the venue (?v=) names it even without a receipt code.
+  useEffect(() => {
+    if (!guest || !venueId) return;
+    guest.rpc("venue_info", { v: venueId }).then(({ data }) => data && keep(data as Venue));
+  }, [venueId]);
   const load = useCallback(async () => {
     if (!guest) return;
     const [a, b] = await Promise.all([guest.rpc("my_cards"), guest.rpc("my_history")]);

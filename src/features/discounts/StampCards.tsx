@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Check, Plus } from "lucide-react";
 import { useApp } from "../../app/context";
+import { guestUrl } from "../../lib/qr";
 import { Button } from "../../components/ui/button";
 import { menuType, rupiah, typeLabel } from "../../domain/calculate";
 import { rewardText, stampRuleText, type StampCard } from "../../domain/stamps";
@@ -36,7 +37,7 @@ const day = (d: string | null) =>
     : "tanpa akhir";
 
 export function StampCards() {
-  const { menu, act, busy, setError } = useApp();
+  const { menu, act, busy, setError, setNotice, user } = useApp();
   const [cards, setCards] = useState<StampCard[]>();
   const [editing, setEditing] = useState<StampCard>();
   const [online, setOnline] = useState(navigator.onLine);
@@ -85,6 +86,19 @@ export function StampCards() {
           <Plus size={18} /> Kartu stamp baru
         </Button>
       </div>
+      <p className="small muted">
+        Link halaman tamu:{" "}
+        <button
+          type="button"
+          className="link-button"
+          onClick={() =>
+            navigator.clipboard.writeText(guestUrl(user.restaurantId)).then(() => setNotice("Link disalin"))
+          }
+        >
+          salin link
+        </button>{" "}
+        (bagikan di menu atau Instagram; struk sudah membawanya).
+      </p>
       {!online && <p className="muted small">Kartu stamp hanya bisa diatur saat ada internet.</p>}
       <div className="stamp-table">
         <table>

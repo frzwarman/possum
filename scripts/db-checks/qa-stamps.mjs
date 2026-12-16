@@ -55,7 +55,11 @@ export default async ({ db, read, test, send, assert, randomUUID, menu, line, wo
     assert.ok(d && d.kind === "amount" && d.value === 25000 && d.scope === "order" && d.to === "9999-12-31");
     await w.save(card({ id, rewardValue: 30000 }));
     const s2 = (await read("select settings from public.restaurants where id=$1", [w.rid])).rows[0].settings;
-    assert.equal(s2.discounts.filter((x) => x.id === `stamp:${id}`).length, 1, "saving again replaces, never duplicates");
+    assert.equal(
+      s2.discounts.filter((x) => x.id === `stamp:${id}`).length,
+      1,
+      "saving again replaces, never duplicates",
+    );
     assert.equal(s2.discounts.find((x) => x.id === `stamp:${id}`).value, 30000);
     assert.equal((await q("select jsonb_array_length(public.list_stamp_cards()) as n")).n, 1);
     await assert.rejects(w.save(card({ needed: 1 })), /stamp_cards_needed_check|violates check/);
@@ -77,7 +81,8 @@ export default async ({ db, read, test, send, assert, randomUUID, menu, line, wo
     const look = (await q("select public.lookup_member($1) as r", ["081234567890"])).r;
     assert.equal(look.known, true);
     assert.equal((await q("select public.lookup_member($1) as r", ["085500001111"])).r.known, false);
-    for (const bad of ["12345", "abc", "", "0812 34"]) await assert.rejects(q("select public.lookup_member($1)", [bad]), /tidak valid/);
+    for (const bad of ["12345", "abc", "", "0812 34"])
+      await assert.rejects(q("select public.lookup_member($1)", [bad]), /tidak valid/);
     await assert.rejects(q("select public.attach_member($1,$2)", [randomUUID(), "081234567890"]), /belum dibayar/);
   });
 
@@ -93,8 +98,14 @@ export default async ({ db, read, test, send, assert, randomUUID, menu, line, wo
     assert.equal(stamps(r, food), 2, "nasi uji is food");
     assert.equal(stamps(r, drinks), 0);
     assert.equal(stamps(r, min), 0, "a 50.000 bill is under the 100.000 minimum");
-    assert.equal(r.cards.find((c) => c.id === old), undefined);
-    assert.equal(r.cards.find((c) => c.id === off), undefined);
+    assert.equal(
+      r.cards.find((c) => c.id === old),
+      undefined,
+    );
+    assert.equal(
+      r.cards.find((c) => c.id === off),
+      undefined,
+    );
   });
 
   await test("stamps: a full card's reward takes the stamps once; a refund gives stamps back and takes the earned one away", async () => {
@@ -107,9 +118,17 @@ export default async ({ db, read, test, send, assert, randomUUID, menu, line, wo
     const r = (await q("select public.attach_member($1,$2) as r", [prize, phone])).r;
     assert.equal(r.redeemed, true);
     assert.equal(stamps(r, id), 1, "2 used by the reward, 1 earned on the same bill");
-    assert.equal(stamps((await q("select public.attach_member($1,$2) as r", [prize, phone])).r, id), 1, "replay does not redeem twice");
+    assert.equal(
+      stamps((await q("select public.attach_member($1,$2) as r", [prize, phone])).r, id),
+      1,
+      "replay does not redeem twice",
+    );
     await read("update public.orders set status='refunded' where restaurant_id=$1 and id=$2", [w.rid, prize]);
-    assert.equal(stamps((await q("select public.lookup_member($1) as r", [phone])).r, id), 2, "the refund returned the reward's stamps and took the earned one");
+    assert.equal(
+      stamps((await q("select public.lookup_member($1) as r", [phone])).r, id),
+      2,
+      "the refund returned the reward's stamps and took the earned one",
+    );
     await read("update public.orders set status='void' where restaurant_id=$1 and id=$2", [w.rid, first]);
     assert.equal(stamps((await q("select public.lookup_member($1) as r", [phone])).r, id), 0);
     await assert.rejects(q("select public.attach_member($1,$2)", [prize, phone]), /belum dibayar/);
@@ -128,7 +147,11 @@ export default async ({ db, read, test, send, assert, randomUUID, menu, line, wo
     await assert.rejects(db.query("select public.lookup_member('081200000003')"), /Not allowed/);
     await assert.rejects(db.query("select public.attach_member($1,'081200000003')", [randomUUID()]), /Not allowed/);
     await assert.rejects(db.query("select public.save_stamp_card($1::jsonb)", [JSON.stringify(card())]), /Not allowed/);
-    assert.equal((await db.query("select * from public.members")).rows.length, 0, "no member is readable before claiming");
+    assert.equal(
+      (await db.query("select * from public.members")).rows.length,
+      0,
+      "no member is readable before claiming",
+    );
     assert.equal((await db.query("select * from public.stamp_entries")).rows.length, 0);
     assert.equal((await db.query("select * from public.stamp_cards")).rows.length, 0);
     await assert.rejects(db.query("select public.claim_member('nope')"), /Kode tidak valid/);
@@ -138,35 +161,62 @@ export default async ({ db, read, test, send, assert, randomUUID, menu, line, wo
     const venue = (await db.query("select public.claim_venue($1) as v", [mine.code])).rows[0].v;
     assert.deepEqual(Object.keys(venue).sort(), ["logo", "name"]);
     assert.equal((await db.query("select public.claim_venue('nope') as v")).rows[0].v, null);
+    const rid = (await db.query("select public.venue_info(gen_random_uuid()) as v")).rows[0].v;
+    assert.equal(rid, null, "an unknown venue id names nothing");
     await db.exec("reset role");
     await db.exec("set role authenticated");
     await db.query("select public.claim_member($1,$2)", [mine.code, "Budi"]);
-    assert.equal((await db.query("select public.claim_venue($1) as v", [mine.code])).rows[0].v, null, "a used code names nothing");
+    assert.equal(
+      (await db.query("select public.claim_venue($1) as v", [mine.code])).rows[0].v,
+      null,
+      "a used code names nothing",
+    );
     const cards = (await q("select public.my_cards() as r")).r;
     assert.equal(cards.length, 1);
     assert.equal(cards[0].name, "Budi");
     assert.equal(stamps(cards[0], id), 1);
     assert.equal((await q("select public.my_history() as r")).r.length, 1);
-    assert.equal((await db.query("select * from public.members")).rows.length, 1, "a guest reads only their own member row");
+    assert.equal(
+      (await db.query("select * from public.members")).rows.length,
+      1,
+      "a guest reads only their own member row",
+    );
     await assert.rejects(db.query("select * from public.claim_codes"), /permission denied/);
     await assert.rejects(db.query("delete from public.members"), /permission denied/);
-    await assert.rejects(db.query("select public.claim_member($1)", [mine.code]), /Kode tidak valid/, "a used code is dead");
+    await assert.rejects(
+      db.query("select public.claim_member($1)", [mine.code]),
+      /Kode tidak valid/,
+      "a used code is dead",
+    );
     await w.as(guestB);
     assert.equal((await q("select public.my_cards() as r")).r.length, 0);
     assert.equal((await q("select public.my_history() as r")).r.length, 0);
-    const second = (await (async () => {
-      await w.as(w.people.cashier);
-      return q("select public.attach_member($1,$2) as r", [await w.paid(1), "081200000003"]);
-    })()).r;
+    const second = (
+      await (async () => {
+        await w.as(w.people.cashier);
+        return q("select public.attach_member($1,$2) as r", [await w.paid(1), "081200000003"]);
+      })()
+    ).r;
     assert.equal(second.claimed, true);
     assert.equal(second.code, null, "a claimed number gets no new claim code");
     await w.as(guestB);
-    await assert.rejects(db.query("select public.claim_member($1)", [(await read("select 'x' as c")).rows[0].c]), /Kode tidak valid/);
+    await assert.rejects(
+      db.query("select public.claim_member($1)", [(await read("select 'x' as c")).rows[0].c]),
+      /Kode tidak valid/,
+    );
     await w.as(guestA);
     await db.query("select public.delete_my_data()");
-    assert.equal((await q("select public.my_cards() as r")).r.length, 0, "deleting my data forgets the member and the history");
+    assert.equal(
+      (await q("select public.my_cards() as r")).r.length,
+      0,
+      "deleting my data forgets the member and the history",
+    );
     await other.as(other.people.owner);
-    assert.equal((await db.query("select * from public.members")).rows.length, 0, "another restaurant's owner sees none of this restaurant's members");
+    assert.equal(
+      (await db.query("select * from public.members")).rows.length,
+      0,
+      "another restaurant's owner sees none of this restaurant's members",
+    );
     await db.exec("reset role");
     await db.exec("set role anon");
     await assert.rejects(db.query("select public.my_cards()"), /permission denied/);

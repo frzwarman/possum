@@ -328,7 +328,7 @@ export function Receipt({
                 ))}
                 {member.code && (
                   <>
-                    <QrCode value={claimUrl(member.code)} label="QR untuk klaim stamp" size={120} />
+                    <QrCode value={claimUrl(member.code, order.restaurantId)} label="QR untuk klaim stamp" size={120} />
                     <small>Pindai untuk klaim stamp dan lihat riwayat</small>
                   </>
                 )}
