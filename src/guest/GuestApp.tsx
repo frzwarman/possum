@@ -32,6 +32,38 @@ const sign = (e: Entry) => (e.kind === "earn" || e.kind === "unredeem" ? "+" : "
 const day = (s: string) => new Date(s).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 const rp = (n: number) => `Rp${n.toLocaleString("id-ID")}`;
 
+const GoogleG = () => (
+  <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+    <path
+      fill="#EA4335"
+      d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"
+    />
+    <path
+      fill="#4285F4"
+      d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"
+    />
+    <path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z" />
+    <path
+      fill="#34A853"
+      d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"
+    />
+  </svg>
+);
+// A sample card for the sign-in screen: shows what the guest is collecting.
+const Sample = () => (
+  <div className="guest-card sample" aria-hidden="true">
+    <ol className="guest-stamps">
+      {Array.from({ length: 8 }, (_, i) => (
+        <li
+          key={i}
+          className={i < 3 ? "on" : ""}
+          style={{ ["--i" as string]: i, ["--r" as string]: `${((i * 37) % 7) - 3}deg` }}
+        />
+      ))}
+    </ol>
+  </div>
+);
+
 export function GuestApp() {
   const [session, setSession] = useState<Session | null | undefined>();
   const [mine, setMine] = useState<Mine[]>();
@@ -106,26 +138,34 @@ export function GuestApp() {
         )}
       </header>
       {!guest ? (
-        <p>Halaman ini belum aktif.</p>
-      ) : session === undefined ? null : !session ? (
-        <section className="guest-hero">
-          <h1>Kartu stamp Anda</h1>
-          <p>Masuk untuk melihat stamp dari setiap pembelian dan hadiah yang menunggu.</p>
-          {code && <p className="guest-note">Kode dari struk sudah siap. Masuk, lalu nomor Anda langsung terhubung.</p>}
-          <button className="guest-btn" onClick={google}>
-            Masuk dengan Google
+        <p className="guest-sub">Halaman ini belum aktif.</p>
+      ) : session === undefined || (session && !mine) ? (
+        <div className="guest-card skeleton" aria-busy="true" aria-label="Memuat kartu" />
+      ) : !session ? (
+        <section className="guest-intro">
+          <Sample />
+          <h1>Kumpulkan stamp, tukar hadiah.</h1>
+          <p>Setiap pembelian di kasir menambah stamp ke kartu Anda. Masuk untuk melihat kartu dan riwayatnya.</p>
+          {code && (
+            <p className="guest-note">Kode dari struk sudah siap. Setelah masuk, nomor Anda langsung terhubung.</p>
+          )}
+          <button className="guest-btn google" onClick={google}>
+            <GoogleG /> Masuk dengan Google
           </button>
         </section>
-      ) : !mine ? null : !mine.length ? (
-        <section className="guest-hero">
+      ) : !mine!.length ? (
+        <section className="guest-intro">
           <h1>Hubungkan nomor Anda</h1>
-          <p>Pindai QR di struk, atau ketik kode di bawahnya. Kode hanya berlaku satu kali.</p>
+          <p>
+            Pindai QR di struk dengan kamera, atau ketik kode yang tercetak di bawahnya. Kode hanya berlaku satu kali.
+          </p>
           <label className="guest-field">
             Kode dari struk
             <input
               value={code}
               onChange={(e) => setCode(e.target.value.trim())}
               autoComplete="off"
+              autoCapitalize="none"
               spellCheck={false}
             />
           </label>
@@ -135,20 +175,25 @@ export function GuestApp() {
         </section>
       ) : (
         <>
-          {mine.map((m) => (
+          {mine!.map((m) => (
             <section key={m.memberId} className="guest-place">
-              <h1>{m.restaurant}</h1>
-              <p className="guest-sub">
-                {m.name || "Member"} · {maskPhone(m.phone)}
-              </p>
+              <div>
+                <h1>{m.restaurant}</h1>
+                <p className="guest-sub">
+                  {m.name || "Member"} · {maskPhone(m.phone)}
+                </p>
+              </div>
               {m.cards.length ? (
                 m.cards.map((c) => <Card key={c.id} c={c} />)
               ) : (
                 <p className="guest-sub">Belum ada kartu stamp yang berjalan.</p>
               )}
               <div className="guest-qr">
-                <QrCode value={`takar:${m.phone}`} label="QR member untuk kasir" size={148} />
-                <p>Tunjukkan ke kasir sebagai pengganti nomor telepon ({showPhone(m.phone)}).</p>
+                <QrCode value={`takar:${m.phone}`} label="QR member untuk kasir" size={132} />
+                <div>
+                  <b>QR member</b>
+                  <p>Tunjukkan ke kasir sebagai pengganti nomor {showPhone(m.phone)}.</p>
+                </div>
               </div>
             </section>
           ))}
@@ -164,7 +209,7 @@ export function GuestApp() {
                         {e.card} · {day(e.at)} · {rp(e.total)}
                       </small>
                     </span>
-                    <strong>
+                    <strong className={sign(e) === "+" ? "plus" : "minus"}>
                       {sign(e)}
                       {e.qty}
                     </strong>
@@ -172,7 +217,7 @@ export function GuestApp() {
                 ))}
               </ul>
             ) : (
-              <p className="guest-sub">Belum ada stamp.</p>
+              <p className="guest-sub">Belum ada stamp. Stamp pertama muncul setelah pembelian berikutnya.</p>
             )}
           </section>
           <button className="guest-link danger" onClick={erase}>
@@ -190,21 +235,29 @@ export function GuestApp() {
 }
 
 function Card({ c }: { c: MemberCard }) {
-  const full = c.stamps >= c.needed;
+  const full = c.stamps >= c.needed,
+    n = Math.min(c.stamps, c.needed);
   return (
     <article className={`guest-card${full ? " full" : ""}`}>
       <header>
         <h2>{c.name}</h2>
-        <b>
-          {Math.min(c.stamps, c.needed)}/{c.needed}
-        </b>
+        <p className="guest-count" aria-label={`${n} dari ${c.needed} stamp`}>
+          <b>{n}</b>/{c.needed}
+        </p>
       </header>
-      <ol className="guest-stamps" aria-label={`${Math.min(c.stamps, c.needed)} dari ${c.needed} stamp`}>
+      <ol className="guest-stamps">
         {Array.from({ length: c.needed }, (_, i) => (
-          <li key={i} className={i < c.stamps ? "on" : ""} style={{ ["--i" as string]: i }} />
+          <li
+            key={i}
+            className={i < c.stamps ? "on" : ""}
+            style={{ ["--i" as string]: i, ["--r" as string]: `${((i * 37) % 7) - 3}deg` }}
+          />
         ))}
       </ol>
-      <p>{full ? `Hadiah siap: ${c.reward}. Minta kasir memakainya.` : `Hadiah: ${c.reward}`}</p>
+      <div className="guest-perf" />
+      <p className="guest-reward">
+        {full ? `Hadiah siap: ${c.reward}. Minta kasir memakainya.` : `Hadiah: ${c.reward}`}
+      </p>
     </article>
   );
 }
